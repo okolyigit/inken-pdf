@@ -2,13 +2,13 @@
 """Sürüm notlarından (packaging/release-notes/v*.md) CHANGELOG.md üretir.
 
 Her sürüm bir başlık: sürüm ve tarih, en yenisi üstte. Tarih sürümün git
-etiketinden okunur. Etiketi olmayan sürüm yalnızca pubspec'teki sürümse
-(yayın hazırlanırken) bugünün tarihiyle girer; taslaklar (ör. v0.1.0.md)
-girmez. Notların "Not", "Kurulum", "Geri bildirim" bölümleri her sürümde
+etiketinden okunur. Etiketi henüz olmayan sürüm (yayın hazırlanırken)
+--next ile verilir ve bugünün tarihiyle girer; başka etiketsiz notlar
+(taslaklar, ör. v0.1.0.md) girmez. Notların "Not", "Kurulum", "Geri bildirim" bölümleri her sürümde
 aynı olduğu için alınmaz.
 
-Çalıştır (deponun kökünde): python3 packaging/changelog.py
-Yalnızca denetle: python3 packaging/changelog.py --check
+Yayından önce:  python3 packaging/changelog.py --next v1.0.0
+Yalnızca yeniden üret / denetle: python3 packaging/changelog.py [--check]
 """
 
 import datetime
@@ -69,12 +69,22 @@ def tag_dates():
     return dates
 
 
-def pubspec_tag():
-    m = re.search(r"^version:\s*(\S+?)(?:\+(\d+))?\s*$",
-                  PUBSPEC.read_text(encoding="utf-8"), re.M)
-    version, build = m.group(1), m.group(2)
-    # 0.1.0+12 → v0.1.0-beta.12 (betalarda derleme numarası beta sırası).
-    return f"v{version}-beta.{build}" if build else f"v{version}"
+def next_tag():
+    """--next ile verilen, henüz etiketlenmemiş sürüm; pubspec'le uyuşmalı."""
+    if "--next" not in sys.argv:
+        return None
+    i = sys.argv.index("--next")
+    if i + 1 >= len(sys.argv):
+        raise SystemExit("--next bir etiket ister, ör. --next v1.0.0")
+    tag = sys.argv[i + 1]
+    version_key(tag)
+    m = re.search(r"^version:\s*([0-9.]+)", PUBSPEC.read_text(encoding="utf-8"),
+                  re.M)
+    if not tag[1:].startswith(m.group(1)):
+        raise SystemExit(f"{tag} pubspec'teki {m.group(1)} sürümüyle uyuşmuyor")
+    if not (NOTES / f"{tag}.md").exists():
+        raise SystemExit(f"sürüm notu yok: packaging/release-notes/{tag}.md")
+    return tag
 
 
 def body(text):
@@ -96,7 +106,7 @@ def turkish(day):
 
 def build():
     dates = tag_dates()
-    upcoming = pubspec_tag()
+    upcoming = next_tag()
     entries = []
     for path in NOTES.glob("v*.md"):
         tag = path.stem
