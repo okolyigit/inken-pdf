@@ -166,6 +166,10 @@ class RecentDocumentsNotifier extends Notifier<List<RecentDocument>> {
     bool writable = true,
     int? pageCount,
   }) async {
+    // Küçük resim üretilirken sağlayıcı kapanabilir (belge ya da uygulama
+    // kapanınca); depo ondan önce alınır, kapanmış ref'e dokunulmaz.
+    final store = _store;
+    final thumbnailer = ref.read(thumbnailerProvider);
     final all = [
       RecentDocument(
         location: location,
@@ -179,15 +183,15 @@ class RecentDocumentsNotifier extends Notifier<List<RecentDocument>> {
     ];
     state = all.take(limit).toList();
     for (final r in all.skip(limit)) {
-      _store.deleteThumbnail(r.location);
+      store.deleteThumbnail(r.location);
     }
-    _store.save(state);
-    final png = await ref.read(thumbnailerProvider)(bytes);
+    store.save(state);
+    final png = await thumbnailer(bytes);
     if (png == null) return;
-    _store.saveThumbnail(location, png);
-    await _store.flush();
+    store.saveThumbnail(location, png);
+    await store.flush();
     // Aynı yoldaki eski resim önbellekte kalmasın.
-    final file = _store.thumbnailFile(location);
+    final file = store.thumbnailFile(location);
     if (file != null) await FileImage(file).evict();
     thumbnailVersions[location] = (thumbnailVersions[location] ?? 0) + 1;
     // Kart yeni resmi göstersin.
