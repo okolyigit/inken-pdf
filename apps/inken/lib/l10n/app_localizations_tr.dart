@@ -771,6 +771,46 @@ class AppLocalizationsTr extends AppLocalizations {
   String get aboutLicenses => 'Lisanslar';
 
   @override
+  String get insertMore => 'Diğer sayfalar…';
+
+  @override
+  String get insertGroupBasic => 'Temel';
+
+  @override
+  String get insertGroupPlanner => 'Planlayıcı';
+
+  @override
+  String get insertGroupQuestions => 'Soru çözümü';
+
+  @override
+  String get insertOrientation => 'Yön';
+
+  @override
+  String get insertPaper => 'Kâğıt';
+
+  @override
+  String get insertNoteBefore => 'İlk sayfanın önüne eklenir';
+
+  @override
+  String insertNoteAfter(int page) {
+    return '$page. sayfanın arkasına eklenir';
+  }
+
+  @override
+  String get templateShortDaily => 'Günlük';
+
+  @override
+  String get templateShortWeekly => 'Haftalık';
+
+  @override
+  String get templateShortMonthly => 'Aylık';
+
+  @override
+  String templateShortQuestions(int count) {
+    return '$count soru';
+  }
+
+  @override
   String get templateBlank => 'Boş';
 
   @override

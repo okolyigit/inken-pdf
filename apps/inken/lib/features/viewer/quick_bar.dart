@@ -127,9 +127,9 @@ class QuickBar extends StatelessWidget {
                   a.print,
                 ),
                 divider(),
-                // Sayfa ekle: solda menü (zemin, yön, renk; geçerli
-                // sayfanın arkasına), sağda + (son seçimlerle belgenin
-                // sonuna). İkisi tek çerçevede.
+                // Sayfa ekle: solda "Sayfa ekle" penceresi (zemin, yön,
+                // renk; geçerli sayfanın arkasına), sağda + (son seçimlerle
+                // belgenin sonuna). İkisi tek çerçevede.
                 Container(
                   key: const ValueKey('quick-insert-group'),
                   height: Sizes.target - Space.s2,
@@ -142,25 +142,12 @@ class QuickBar extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      MenuAnchor(
-                        menuChildren: pageInsertMenuChildren(
-                          l10n,
-                          orientation: a.newPageOrientation,
-                          onOrientation: a.setNewPageOrientation,
-                          color: a.newPageColor,
-                          onColor: a.setNewPageColor,
-                          onInsert: a.insertPage,
-                          keyPrefix: 'quick-insert',
-                        ),
-                        builder: (context, menu, _) => groupButton(
-                          'insert-page',
-                          LucideIcons200.filePlus2,
-                          l10n.insertPage,
-                          a.insertPage == null
-                              ? null
-                              : () => menu.isOpen ? menu.close() : menu.open(),
-                          width: Sizes.target,
-                        ),
+                      groupButton(
+                        'insert-page',
+                        LucideIcons200.filePlus2,
+                        l10n.insertPage,
+                        a.insertPageMore,
+                        width: Sizes.target,
                       ),
                       VerticalDivider(width: 1, thickness: 1, color: c.line),
                       groupButton(

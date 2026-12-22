@@ -247,6 +247,32 @@ void main() {
     expect(pages()[3].color, PageColor.black);
     await _shot(t, 'ops-3-menu');
 
+    // 5b) Sayfa → Sayfa ekle → Diğer sayfalar…: pencere son yönü ve rengi
+    // hatırlar; aylık planlayıcı 4. sayfanın arkasına. Ctrl+Z ile geri.
+    await t.tap(find.text('Sayfa'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Sayfa ekle'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('insert-more')));
+    await t.pumpAndSettle();
+    expect(find.text('4. sayfanın arkasına eklenir'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('page-insert-plannerMonthly')));
+    await t.pump();
+    await settled();
+    expect(pages(), hasLength(5));
+    expect(pages()[4].template, PageTemplate.plannerMonthly);
+    expect(orientationOf(pages()[4]), PageOrientation.landscape);
+    expect(pages()[4].color, PageColor.black);
+    // Pencerenin kapanma animasyonu bitene dek kısayollar görüntüleyiciye
+    // gitmez.
+    await t.pumpAndSettle();
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await t.pump();
+    await settled();
+    expect(pages(), hasLength(4));
+
     // 6) Kaydet: dosyada döndürülmüş sayfalar, çizgi açıklaması 1. sayfada;
     // model sıfırlanır, orijinal değişmez.
     await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);

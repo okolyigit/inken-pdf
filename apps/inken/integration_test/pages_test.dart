@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inken/features/files/open_document.dart';
 import 'package:inken/features/ink/ink_layer.dart';
 import 'package:inken/features/viewer/layout_gate.dart';
+import 'package:inken/features/viewer/page_insert_dialog.dart';
 import 'package:inken/features/viewer/viewer_page.dart';
 import 'package:inken/l10n/app_localizations.dart';
 import 'package:inken_core/inken_core.dart';
@@ -118,10 +119,12 @@ void main() {
     await drawOn(0);
     expect(session.document.pages[0].items, hasLength(1));
 
-    // 1) Hızlı erişim çubuğu → Sayfa ekle → Kareli: 1. sayfanın arkasına.
+    // 1) Hızlı erişim çubuğu → Sayfa ekle penceresi → Kareli: 1. sayfanın
+    // arkasına.
     await t.tap(find.byKey(const ValueKey('quick-insert-page')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const ValueKey('quick-insert-grid')));
+    expect(find.text('1. sayfanın arkasına eklenir'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('page-insert-grid')));
     await t.pump();
     await settled(3);
     expect(session.document.pages.map((p) => p.sourceIndex), [0, null, 1]);
@@ -203,17 +206,32 @@ void main() {
     expect(read2.pageCount, 2);
     expect(decodeInkenDocument(read2.inkenJson!).pages[1].items, hasLength(2));
 
-    // 6) Soru sayfası: menüden 2 soruluk sayfa → kaydet → dosyada aynı
-    // zemin; çizim sayfaya düşer.
+    // 6) Soru sayfası: pencereden saman kâğıdına 2 soruluk sayfa → kaydet
+    // → dosyada aynı zemin; çizim sayfaya düşer.
     await t.tap(find.byKey(const ValueKey('quick-insert-page')));
     await t.pumpAndSettle();
-    expect(find.text('2 soruluk sayfa'), findsOneWidget);
-    expect(find.text('Haftalık planlayıcı'), findsOneWidget);
-    await _shot(t, 'sayfa-ekle-menusu');
-    await t.tap(find.byKey(const ValueKey('quick-insert-questions2')));
+    expect(find.text('Haftalık'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('seg-PageOrientation.landscape')));
+    await t.pumpAndSettle();
+    await _shot(t, 'sayfa-ekle-yatay');
+    await t.tap(find.byKey(const ValueKey('seg-PageOrientation.portrait')));
+    await t.tap(find.byKey(const ValueKey('page-insert-color-straw')));
+    await t.pumpAndSettle();
+    await _shot(t, 'sayfa-ekle-penceresi');
+    // Bütün zeminler kaydırmadan görünür (1280 × 720).
+    final dialog = t.getRect(find.byType(PageInsertDialog));
+    for (final p in PageTemplate.values) {
+      final r = t.getRect(find.byKey(ValueKey('page-insert-${p.name}')));
+      expect(r.bottom, lessThanOrEqualTo(dialog.bottom), reason: p.name);
+    }
+    final q2 = find.byKey(const ValueKey('page-insert-questions2'));
+    await t.ensureVisible(q2);
+    await t.pumpAndSettle();
+    await t.tap(q2);
     await t.pump();
     await settled(3);
     expect(session.document.pages[2].template, PageTemplate.questions2);
+    expect(session.document.pages[2].color, PageColor.straw);
     expect(viewer.currentPage, 2);
     await drawOn(2);
     await _shot(t, 'sayfa-3-soru');

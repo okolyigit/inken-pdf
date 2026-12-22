@@ -43,6 +43,7 @@ class PagePanelActions {
     required this.rotate,
     required this.move,
     required this.insert,
+    this.insertMore,
     required this.delete,
     required this.orientation,
     required this.setOrientation,
@@ -60,6 +61,9 @@ class PagePanelActions {
 
   /// [index] konumuna [template] zeminli sayfa ekler.
   final void Function(int index, PageTemplate template) insert;
+
+  /// [index] konumu için "Sayfa ekle" penceresini açar.
+  final ValueChanged<int>? insertMore;
 
   /// Sayfaları siler (en az bir sayfa kalır).
   final ValueChanged<Set<int>> delete;
@@ -435,6 +439,12 @@ class _PagePanelState extends State<PagePanel> {
       color: a.color,
       onColor: a.setColor,
       onInsert: enabled ? (t) => _insert(index, t) : null,
+      onMore: a.insertMore == null
+          ? null
+          : () {
+              _clearSelection();
+              a.insertMore!(index);
+            },
       keyPrefix: prefix,
     );
     switch (menu) {

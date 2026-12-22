@@ -814,6 +814,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutLicenses => 'Licenses';
 
   @override
+  String get insertMore => 'More pages…';
+
+  @override
+  String get insertGroupBasic => 'Basic';
+
+  @override
+  String get insertGroupPlanner => 'Planner';
+
+  @override
+  String get insertGroupQuestions => 'Problem solving';
+
+  @override
+  String get insertOrientation => 'Orientation';
+
+  @override
+  String get insertPaper => 'Paper';
+
+  @override
+  String get insertNoteBefore => 'Inserted before the first page';
+
+  @override
+  String insertNoteAfter(int page) {
+    return 'Inserted after page $page';
+  }
+
+  @override
+  String get templateShortDaily => 'Daily';
+
+  @override
+  String get templateShortWeekly => 'Weekly';
+
+  @override
+  String get templateShortMonthly => 'Monthly';
+
+  @override
+  String templateShortQuestions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions',
+      one: '1 question',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get templateBlank => 'Blank';
 
   @override

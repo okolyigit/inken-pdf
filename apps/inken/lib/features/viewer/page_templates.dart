@@ -39,6 +39,16 @@ IconData pageTemplateIcon(PageTemplate t) => switch (t) {
   PageTemplate.plannerMonthly => LucideIcons200.calendarDays,
 };
 
+/// Menülerde doğrudan görünen temel zeminler; diğerleri "Sayfa ekle"
+/// penceresinde.
+const basicPageTemplates = [
+  PageTemplate.blank,
+  PageTemplate.grid,
+  PageTemplate.dotted,
+  PageTemplate.lined,
+  PageTemplate.coordinate,
+];
+
 /// Kâğıt rengi adı.
 String pageColorLabel(AppLocalizations l10n, PageColor c) => switch (c) {
   PageColor.white => l10n.pageColorWhite,
@@ -48,11 +58,11 @@ String pageColorLabel(AppLocalizations l10n, PageColor c) => switch (c) {
 
 /// "Sayfa ekle" menüsünün içi (menü çubuğu, hızlı erişim çubuğu, sayfa
 /// paneli): üstte yön (dikey / yatay) ve kâğıt rengi (beyaz / siyah /
-/// saman kâğıdı) seçimi (menüyü kapatmaz), altta zeminler: temel zeminler,
-/// soru çözümü sayfaları, planlayıcılar. Zemine dokunmak [onInsert]'i
-/// seçili yön ve renkle çağırır.
-/// [onInsert] `null` ise hepsi pasif. [keyPrefix] testlerin öğeleri
-/// bulması için.
+/// saman kâğıdı) seçimi (menüyü kapatmaz), altta temel zeminler ve
+/// "Diğer sayfalar…" ([onMore]: planlayıcı ve soru sayfalarıyla "Sayfa
+/// ekle" penceresi). Zemine dokunmak [onInsert]'i seçili yön ve renkle
+/// çağırır. [onInsert] `null` ise hepsi pasif. [keyPrefix] testlerin
+/// öğeleri bulması için.
 List<Widget> pageInsertMenuChildren(
   AppLocalizations l10n, {
   required PageOrientation orientation,
@@ -60,6 +70,7 @@ List<Widget> pageInsertMenuChildren(
   required PageColor color,
   required ValueChanged<PageColor>? onColor,
   required ValueChanged<PageTemplate>? onInsert,
+  VoidCallback? onMore,
   String keyPrefix = 'insert',
 }) => [
   for (final o in PageOrientation.values)
@@ -93,19 +104,20 @@ List<Widget> pageInsertMenuChildren(
       trailingIcon: _Swatch(pageColorArgb(c)),
       child: Text(pageColorLabel(l10n, c)),
     ),
-  for (final t in PageTemplate.values) ...[
-    // Gruplar: temel zeminler · soru çözümü · planlayıcı.
-    if (t == PageTemplate.blank ||
-        t == PageTemplate.questions1 ||
-        t == PageTemplate.plannerDaily)
-      menuSeparator,
+  menuSeparator,
+  for (final t in basicPageTemplates)
     MenuItemButton(
       key: ValueKey('$keyPrefix-${t.name}'),
       leadingIcon: Icon(pageTemplateIcon(t)),
       onPressed: onInsert == null ? null : () => onInsert(t),
       child: Text(pageTemplateLabel(l10n, t)),
     ),
-  ],
+  MenuItemButton(
+    key: ValueKey('$keyPrefix-more'),
+    leadingIcon: const Icon(LucideIcons200.layoutGrid),
+    onPressed: onInsert == null ? null : onMore,
+    child: Text(l10n.insertMore),
+  ),
 ];
 
 /// Kâğıt renginin küçük örneği (ince çerçeveli kare).

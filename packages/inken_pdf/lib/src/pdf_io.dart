@@ -1036,8 +1036,20 @@ void _insertTemplatePage(
   final p = _p;
   final page = p.FPDFPage_New(doc, index, w, h);
   if (page == nullptr) throw StateError('Sayfa eklenemedi');
-  // Koyu kâğıtta çizgiler koyu zemine göre: soluk ama seçilir.
-  final dark = color == PageColor.black;
+  // Çizgi renkleri kâğıda göre (`templateInk`): koyu kâğıtta soluk ama
+  // seçilir.
+  void stroke(FPDF_PAGEOBJECT obj, TemplateStroke s) {
+    final ink = templateInk(s, color);
+    p.FPDFPageObj_SetStrokeColor(
+      obj,
+      ink.argb >> 16 & 0xFF,
+      ink.argb >> 8 & 0xFF,
+      ink.argb & 0xFF,
+      255,
+    );
+    p.FPDFPageObj_SetStrokeWidth(obj, ink.width);
+  }
+
   try {
     if (color != PageColor.white) {
       final argb = pageColorArgb(color);
@@ -1084,12 +1096,7 @@ void _insertTemplatePage(
           p.FPDFPath_LineTo(path, w, y);
         }
       }
-      if (dark) {
-        p.FPDFPageObj_SetStrokeColor(path, 70, 82, 100, 255);
-      } else {
-        p.FPDFPageObj_SetStrokeColor(path, 200, 215, 235, 255);
-      }
-      p.FPDFPageObj_SetStrokeWidth(path, 0.5);
+      stroke(path, TemplateStroke.base);
       p.FPDFPath_SetDrawMode(path, FPDF_FILLMODE_NONE, 1);
       p.FPDFPage_InsertObject(page, path);
     }
@@ -1107,16 +1114,12 @@ void _insertTemplatePage(
         p.FPDFPath_LineTo(axes, w / 2, h);
         p.FPDFPath_MoveTo(axes, 0, h / 2);
         p.FPDFPath_LineTo(axes, w, h / 2);
-        if (dark) {
-          p.FPDFPageObj_SetStrokeColor(axes, 170, 180, 200, 255);
-        } else {
-          p.FPDFPageObj_SetStrokeColor(axes, 90, 100, 120, 255);
-        }
-        p.FPDFPageObj_SetStrokeWidth(axes, 1);
+        stroke(axes, TemplateStroke.axis);
         p.FPDFPath_SetDrawMode(axes, FPDF_FILLMODE_NONE, 1);
         p.FPDFPage_InsertObject(page, axes);
       case PageTemplate.dotted:
-        const r = 0.8;
+        final dot = templateInk(TemplateStroke.dot, color);
+        final r = dot.width;
         final dots = p.FPDFPageObj_CreateNewPath(0, 0);
         for (var x = _templateStep; x < w; x += _templateStep) {
           for (var y = h - _templateStep; y > 0; y -= _templateStep) {
@@ -1127,11 +1130,13 @@ void _insertTemplatePage(
             p.FPDFPath_Close(dots);
           }
         }
-        if (dark) {
-          p.FPDFPageObj_SetFillColor(dots, 100, 112, 135, 255);
-        } else {
-          p.FPDFPageObj_SetFillColor(dots, 150, 165, 190, 255);
-        }
+        p.FPDFPageObj_SetFillColor(
+          dots,
+          dot.argb >> 16 & 0xFF,
+          dot.argb >> 8 & 0xFF,
+          dot.argb & 0xFF,
+          255,
+        );
         p.FPDFPath_SetDrawMode(dots, FPDF_FILLMODE_WINDING, 0);
         p.FPDFPage_InsertObject(page, dots);
       case PageTemplate.questions1 ||
@@ -1164,7 +1169,10 @@ void _drawTemplateLayout(
 ) {
   final p = _p;
   for (final stroke in TemplateStroke.values) {
-    final paths = [for (final t in layout) if (t.stroke == stroke) t];
+    final paths = [
+      for (final t in layout)
+        if (t.stroke == stroke) t,
+    ];
     if (paths.isEmpty) continue;
     final path = p.FPDFPageObj_CreateNewPath(0, 0);
     for (final t in paths) {
@@ -1176,29 +1184,19 @@ void _drawTemplateLayout(
       }
       if (t.closed) p.FPDFPath_Close(path);
     }
-    final (r, g, b, width) = templateStrokeStyle(stroke, color);
-    p.FPDFPageObj_SetStrokeColor(path, r, g, b, 255);
-    p.FPDFPageObj_SetStrokeWidth(path, width);
+    final ink = templateInk(stroke, color);
+    p.FPDFPageObj_SetStrokeColor(
+      path,
+      ink.argb >> 16 & 0xFF,
+      ink.argb >> 8 & 0xFF,
+      ink.argb & 0xFF,
+      255,
+    );
+    p.FPDFPageObj_SetStrokeWidth(path, ink.width);
     p.FPDFPath_SetDrawMode(path, FPDF_FILLMODE_NONE, 1);
     p.FPDFPage_InsertObject(page, path);
   }
 }
-
-/// Zemin çizgisinin rengi (r, g, b) ve kalınlığı (pt), kâğıt rengine göre.
-(int, int, int, double) templateStrokeStyle(
-  TemplateStroke stroke,
-  PageColor color,
-) => switch ((stroke, color)) {
-  (TemplateStroke.frame, PageColor.white) => (138, 147, 163, 0.5),
-  (TemplateStroke.frame, PageColor.black) => (107, 115, 128, 0.5),
-  (TemplateStroke.frame, PageColor.straw) => (138, 127, 99, 0.5),
-  (TemplateStroke.grid, PageColor.white) => (228, 233, 241, 0.3),
-  (TemplateStroke.grid, PageColor.black) => (38, 43, 51, 0.3),
-  (TemplateStroke.grid, PageColor.straw) => (226, 208, 154, 0.3),
-  (TemplateStroke.rule, PageColor.white) => (205, 213, 226, 0.4),
-  (TemplateStroke.rule, PageColor.black) => (58, 65, 76, 0.4),
-  (TemplateStroke.rule, PageColor.straw) => (205, 186, 130, 0.4),
-};
 
 // ------------------------------------------------------------- ek dosya
 

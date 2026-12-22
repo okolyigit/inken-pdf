@@ -1442,6 +1442,78 @@ abstract class AppLocalizations {
   /// **'Lisanslar'**
   String get aboutLicenses;
 
+  /// No description provided for @insertMore.
+  ///
+  /// In tr, this message translates to:
+  /// **'Diğer sayfalar…'**
+  String get insertMore;
+
+  /// No description provided for @insertGroupBasic.
+  ///
+  /// In tr, this message translates to:
+  /// **'Temel'**
+  String get insertGroupBasic;
+
+  /// No description provided for @insertGroupPlanner.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planlayıcı'**
+  String get insertGroupPlanner;
+
+  /// No description provided for @insertGroupQuestions.
+  ///
+  /// In tr, this message translates to:
+  /// **'Soru çözümü'**
+  String get insertGroupQuestions;
+
+  /// No description provided for @insertOrientation.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yön'**
+  String get insertOrientation;
+
+  /// No description provided for @insertPaper.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kâğıt'**
+  String get insertPaper;
+
+  /// No description provided for @insertNoteBefore.
+  ///
+  /// In tr, this message translates to:
+  /// **'İlk sayfanın önüne eklenir'**
+  String get insertNoteBefore;
+
+  /// No description provided for @insertNoteAfter.
+  ///
+  /// In tr, this message translates to:
+  /// **'{page}. sayfanın arkasına eklenir'**
+  String insertNoteAfter(int page);
+
+  /// No description provided for @templateShortDaily.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük'**
+  String get templateShortDaily;
+
+  /// No description provided for @templateShortWeekly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Haftalık'**
+  String get templateShortWeekly;
+
+  /// No description provided for @templateShortMonthly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aylık'**
+  String get templateShortMonthly;
+
+  /// Sayfa ekle penceresinde Soru çözümü grubunda kısa ad.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} soru'**
+  String templateShortQuestions(int count);
+
   /// No description provided for @templateBlank.
   ///
   /// In tr, this message translates to:

@@ -251,6 +251,7 @@ class DocumentMenuActions {
     this.sharePageImage,
     this.capture,
     this.insertPage,
+    this.insertPageMore,
     this.appendPage,
     this.newPageTemplate = PageTemplate.blank,
     this.newPageOrientation = PageOrientation.portrait,
@@ -302,6 +303,10 @@ class DocumentMenuActions {
 
   /// Geçerli sayfanın arkasına seçilen zeminle sayfa ekler.
   final ValueChanged<PageTemplate>? insertPage;
+
+  /// "Sayfa ekle" penceresini açar (geçerli sayfanın arkasına; bütün
+  /// zeminler küçük resimli).
+  final VoidCallback? insertPageMore;
 
   /// Belgenin sonuna [newPageTemplate] zeminli, seçili yön ve renkte sayfa
   /// ekler (hızlı erişim çubuğundaki +).
@@ -625,6 +630,7 @@ List<Widget> appMenus(
             color: a.newPageColor,
             onColor: a.setNewPageColor,
             onInsert: a.insertPage,
+            onMore: a.insertPageMore,
           ),
           child: Text(l10n.insertPage),
         ),

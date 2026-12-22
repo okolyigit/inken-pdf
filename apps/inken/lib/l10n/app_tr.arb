@@ -432,6 +432,31 @@
     "description": "Hakkında: uygulamanın kendi lisansı."
   },
   "aboutLicenses": "Lisanslar",
+  "insertMore": "Diğer sayfalar…",
+  "insertGroupBasic": "Temel",
+  "insertGroupPlanner": "Planlayıcı",
+  "insertGroupQuestions": "Soru çözümü",
+  "insertOrientation": "Yön",
+  "insertPaper": "Kâğıt",
+  "insertNoteBefore": "İlk sayfanın önüne eklenir",
+  "insertNoteAfter": "{page}. sayfanın arkasına eklenir",
+  "@insertNoteAfter": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "templateShortDaily": "Günlük",
+  "templateShortWeekly": "Haftalık",
+  "templateShortMonthly": "Aylık",
+  "templateShortQuestions": "{count} soru",
+  "@templateShortQuestions": {
+    "description": "Sayfa ekle penceresinde Soru çözümü grubunda kısa ad.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "templateBlank": "Boş",
   "templateGrid": "Kareli",
   "templateDotted": "Noktalı",

@@ -26,6 +26,7 @@ import '../ink/instruments.dart';
 import 'app_menus.dart';
 import 'idle_fade.dart';
 import 'night_mode.dart';
+import 'page_insert_dialog.dart';
 import 'page_panel.dart';
 import 'page_scrollbar.dart';
 import '../ink/ink_toolbar.dart';
@@ -462,6 +463,25 @@ class _ViewerPageState extends ConsumerState<ViewerPage> {
     final session = _session;
     if (session == null || !session.canChangePages) return;
     _insertPageAt(_currentIndex(session) + 1, template);
+  }
+
+  /// "Sayfa ekle" penceresi: seçilen zemin [index] konumuna (verilmezse
+  /// geçerli sayfanın arkasına) eklenir.
+  Future<void> _openInsertDialog([int? index]) async {
+    final session = _session;
+    if (session == null || !session.canChangePages) return;
+    final at = index ?? _currentIndex(session) + 1;
+    final t = await showPageInsertDialog(
+      context,
+      index: at,
+      orientation: _effectiveOrientation(session),
+      onOrientation: _setNewOrientation,
+      color: _newColor,
+      onColor: _setNewColor,
+      last: _lastTemplate,
+    );
+    if (t == null || !mounted || _session != session) return;
+    _insertPageAt(at, t);
   }
 
   /// [index] konumuna [template] zeminli, seçili yönde sayfa ekler; boyut
@@ -1947,6 +1967,9 @@ class _ViewerPageState extends ConsumerState<ViewerPage> {
     nextPage: () => _goPage(1),
     goToPage: _askGoToPage,
     insertPage: session != null && session.canChangePages ? _insertPage : null,
+    insertPageMore: session != null && session.canChangePages
+        ? _openInsertDialog
+        : null,
     appendPage: session != null && session.canChangePages ? _appendPage : null,
     newPageTemplate: _lastTemplate,
     newPageOrientation: _effectiveOrientation(session),
@@ -2777,6 +2800,7 @@ class _ViewerPageState extends ConsumerState<ViewerPage> {
                           rotate: _rotatePages,
                           move: _movePages,
                           insert: _insertPageAt,
+                          insertMore: _openInsertDialog,
                           delete: _deletePages,
                           orientation: _effectiveOrientation(session),
                           setOrientation: _setNewOrientation,

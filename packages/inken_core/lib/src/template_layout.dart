@@ -37,6 +37,51 @@ enum TemplateStroke {
 
   /// Planlayıcının yazı satırları: kare çizgisinden bir tık belirgin.
   rule,
+
+  /// Temel zeminlerin (kareli, çizgili, koordinat) 1 cm çizgileri.
+  /// `templateLayout` üretmez; zemini çizen kod kullanır.
+  base,
+
+  /// Koordinat düzlemi zemininin eksenleri.
+  axis,
+
+  /// Noktalı zeminin noktaları (dolgu rengi; kalınlık yarıçaptır).
+  dot,
+}
+
+/// Zemin çizgisinin rengi (`0xAARRGGBB`) ve kalınlığı (pt), kâğıt rengine
+/// göre. PDF ve uygulamadaki küçük resimler aynı tabloyu kullanır.
+({int argb, double width}) templateInk(TemplateStroke stroke, PageColor paper) {
+  final dark = paper == PageColor.black;
+  return switch (stroke) {
+    TemplateStroke.frame => (
+      argb: switch (paper) {
+        PageColor.white => 0xFF8A93A3,
+        PageColor.black => 0xFF6B7380,
+        PageColor.straw => 0xFF8A7F63,
+      },
+      width: 0.5,
+    ),
+    TemplateStroke.grid => (
+      argb: switch (paper) {
+        PageColor.white => 0xFFE4E9F1,
+        PageColor.black => 0xFF262B33,
+        PageColor.straw => 0xFFE2D09A,
+      },
+      width: 0.3,
+    ),
+    TemplateStroke.rule => (
+      argb: switch (paper) {
+        PageColor.white => 0xFFCDD5E2,
+        PageColor.black => 0xFF3A414C,
+        PageColor.straw => 0xFFCDBA82,
+      },
+      width: 0.4,
+    ),
+    TemplateStroke.base => (argb: dark ? 0xFF465264 : 0xFFC8D7EB, width: 0.5),
+    TemplateStroke.axis => (argb: dark ? 0xFFAAB4C8 : 0xFF5A6478, width: 1),
+    TemplateStroke.dot => (argb: dark ? 0xFF647087 : 0xFF96A5BE, width: 0.8),
+  };
 }
 
 /// Bir çizgi ya da kapalı çokgen.
