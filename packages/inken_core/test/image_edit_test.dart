@@ -177,7 +177,7 @@ void main() {
       );
       final back = decodeInkenDocument(encodeInkenDocument(doc));
       expect(back, doc);
-      expect(back.formatVersion, 4);
+      expect(back.formatVersion, greaterThanOrEqualTo(4));
     });
 
     test('sürüm 3 dosyası: görsel opak, kırpılmamış, döndürülmemiş', () {

@@ -25,27 +25,30 @@ double _diff(Rendered a, Rendered b) {
 void main() {
   setUpPdfium();
 
-  test('ölçek 1, kâğıt sayfa boyunda: sayfa aynen (döndürülmüş, kırpılmış)', () {
-    for (final name in ['two_pages.pdf', 'rotated.pdf']) {
-      final src = fixture(name);
-      final sizes = pageSizes(src);
-      for (var i = 0; i < sizes.length; i++) {
-        final one = extractPdfPages(src, [i]);
-        final out = placePdfPagesOnPaper(
-          one,
-          paper: sizes[i],
-          scale: 1,
-          orientation: PrintOrientation.portrait,
-        );
-        expect(pageSizes(out).single, sizes[i]);
-        expect(
-          _diff(render(out, 0), render(src, i)),
-          lessThan(0.002),
-          reason: '$name sayfa ${i + 1}',
-        );
+  test(
+    'ölçek 1, kâğıt sayfa boyunda: sayfa aynen (döndürülmüş, kırpılmış)',
+    () {
+      for (final name in ['two_pages.pdf', 'rotated.pdf']) {
+        final src = fixture(name);
+        final sizes = pageSizes(src);
+        for (var i = 0; i < sizes.length; i++) {
+          final one = extractPdfPages(src, [i]);
+          final out = placePdfPagesOnPaper(
+            one,
+            paper: sizes[i],
+            scale: 1,
+            orientation: PrintOrientation.portrait,
+          );
+          expect(pageSizes(out).single, sizes[i]);
+          expect(
+            _diff(render(out, 0), render(src, i)),
+            lessThan(0.002),
+            reason: '$name sayfa ${i + 1}',
+          );
+        }
       }
-    }
-  });
+    },
+  );
 
   test('ölçek 0,5: sayfa kâğıdın ortasında, yarı boyda', () {
     final src = fixture('rotated.pdf'); // 400 × 600, sol altta gri kare

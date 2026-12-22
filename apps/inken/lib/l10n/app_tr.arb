@@ -437,6 +437,16 @@
   "templateDotted": "Noktalı",
   "templateLined": "Çizgili",
   "templateCoordinate": "Koordinat düzlemi",
+  "templatePlannerDaily": "Günlük planlayıcı",
+  "templatePlannerWeekly": "Haftalık planlayıcı",
+  "templatePlannerMonthly": "Aylık planlayıcı",
+  "templateQuestions": "{count} soruluk sayfa",
+  "@templateQuestions": {
+    "description": "Soru çözümü sayfası: soru kutusu ve kareli çözüm alanı; count soru sayısı (1–5).",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "pageDeleted": "{page}. sayfa silindi",
   "@pageDeleted": {
     "placeholders": {
@@ -736,6 +746,17 @@
   "printFit": "Sayfaya sığdır",
   "printActual": "Gerçek boyut",
   "printCustomScale": "Özel",
+  "printCopiesInvalid": "{min}–{max} arası bir sayı girin",
+  "@printCopiesInvalid": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "printScaleInvalid": "%{min}–{max} arası bir değer girin",
   "@printScaleInvalid": {
     "placeholders": {

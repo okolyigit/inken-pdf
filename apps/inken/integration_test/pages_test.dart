@@ -202,6 +202,32 @@ void main() {
     final read2 = (await t.runAsync(() => loadInkenFile(again)))!;
     expect(read2.pageCount, 2);
     expect(decodeInkenDocument(read2.inkenJson!).pages[1].items, hasLength(2));
+
+    // 6) Soru sayfası: menüden 2 soruluk sayfa → kaydet → dosyada aynı
+    // zemin; çizim sayfaya düşer.
+    await t.tap(find.byKey(const ValueKey('quick-insert-page')));
+    await t.pumpAndSettle();
+    expect(find.text('2 soruluk sayfa'), findsOneWidget);
+    expect(find.text('Haftalık planlayıcı'), findsOneWidget);
+    await _shot(t, 'sayfa-ekle-menusu');
+    await t.tap(find.byKey(const ValueKey('quick-insert-questions2')));
+    await t.pump();
+    await settled(3);
+    expect(session.document.pages[2].template, PageTemplate.questions2);
+    expect(viewer.currentPage, 2);
+    await drawOn(2);
+    await _shot(t, 'sayfa-3-soru');
+    await t.tap(find.byKey(const ValueKey('quick-save')));
+    await t.pump();
+    await _until(t, () => !session.isDirty);
+    final third = File('${dir.path}/ders_inken.pdf').readAsBytesSync();
+    final read3 = (await t.runAsync(() => loadInkenFile(third)))!;
+    expect(read3.pageCount, 3);
+    final model3 = decodeInkenDocument(read3.inkenJson!);
+    expect(model3.formatVersion, currentFormatVersion);
+    expect(model3.pages[2].template, PageTemplate.questions2);
+    expect(model3.pages[2].items, hasLength(1));
+
     expect(
       File('${dir.path}/ders.pdf').readAsBytesSync(),
       File('../../test/fixtures/two_pages.pdf').readAsBytesSync(),

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:inken_core/inken_core.dart';
 import 'package:inken_pdf/inken_pdf.dart';
 import 'package:lucide_icons_flutter/lucide_icons_200.dart';
@@ -110,6 +111,15 @@ class PrintDialogState extends State<PrintDialog> {
   bool _loadingPrinters = true;
   String? _printer;
   int copies = 1;
+  final _copiesText = TextEditingController(text: '1');
+
+  /// Kopya sayısı kutusundaki yazı geçerli mi (1–[maxCopies]).
+  bool get copiesValid {
+    final v = int.tryParse(_copiesText.text.trim());
+    return v != null && v >= 1 && v <= maxCopies;
+  }
+
+  static const maxCopies = 99;
   PrintPages pagesMode = PrintPages.all;
   final _range = TextEditingController();
   late PrintSize size = switch (_saved['size']) {
@@ -191,6 +201,7 @@ class PrintDialogState extends State<PrintDialog> {
   void dispose() {
     _range.dispose();
     _scaleText.dispose();
+    _copiesText.dispose();
     _preview?.dispose();
     final raster = _raster;
     if (raster != null) unawaited(raster.dispose());
@@ -250,6 +261,7 @@ class PrintDialogState extends State<PrintDialog> {
   bool get canPrint =>
       (pages?.isNotEmpty ?? false) &&
       (size != PrintSize.custom || scaleValid) &&
+      (!widget.service.choosesPrinter || copiesValid) &&
       (!widget.service.choosesPrinter || _printer != null);
 
   PrintRequest request() => PrintRequest(
@@ -293,7 +305,21 @@ class PrintDialogState extends State<PrintDialog> {
     previewAt = 0;
   });
 
-  void setCopies(int n) => setState(() => copies = n.clamp(1, 99));
+  /// Kopya sayısı: kutudan (yazı geçerliyse) ya da − / + düğmelerinden.
+  void setCopies(int n, {bool fromField = false}) {
+    final clamped = n.clamp(1, maxCopies);
+    if (!fromField) _copiesText.text = '$clamped';
+    setState(() => copies = clamped);
+  }
+
+  void copiesTextChanged() {
+    if (copiesValid) {
+      setCopies(int.parse(_copiesText.text.trim()), fromField: true);
+    } else {
+      setState(() {});
+    }
+  }
+
   void setSize(PrintSize v) => _set(() => size = v);
 
   /// Özel ölçek: kutudan (yazı geçerliyse) ya da − / + düğmelerinden.
@@ -848,6 +874,9 @@ class _Settings extends StatelessWidget {
           ),
           FormRow(
             label: l10n.printCopies,
+            hint: state.copiesValid
+                ? null
+                : l10n.printCopiesInvalid(1, PrintDialogState.maxCopies),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -861,12 +890,24 @@ class _Settings extends StatelessWidget {
                       : null,
                 ),
                 SizedBox(
-                  width: 36,
-                  child: Text(
-                    '${state.copies}',
+                  width: 56,
+                  child: TextField(
                     key: const ValueKey('print-copies'),
+                    controller: state._copiesText,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(2),
+                    ],
                     textAlign: TextAlign.center,
                     style: InkenText.numeric.copyWith(color: c.ink),
+                    decoration: denseFieldDecoration.copyWith(
+                      // Hata metni pencereyi daraltmasın: yalnızca kırmızı
+                      // kenar; ipucu satırda.
+                      errorText: state.copiesValid ? null : '',
+                      errorStyle: const TextStyle(height: 0, fontSize: 0),
+                    ),
+                    onChanged: (_) => state.copiesTextChanged(),
                   ),
                 ),
                 IconButton(
@@ -874,7 +915,7 @@ class _Settings extends StatelessWidget {
                   tooltip: l10n.printIncrease,
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(LucideIcons200.plus, size: 18),
-                  onPressed: state.copies < 99
+                  onPressed: state.copies < PrintDialogState.maxCopies
                       ? () => state.setCopies(state.copies + 1)
                       : null,
                 ),

@@ -13,6 +13,14 @@ String pageTemplateLabel(AppLocalizations l10n, PageTemplate t) => switch (t) {
   PageTemplate.dotted => l10n.templateDotted,
   PageTemplate.lined => l10n.templateLined,
   PageTemplate.coordinate => l10n.templateCoordinate,
+  PageTemplate.questions1 ||
+  PageTemplate.questions2 ||
+  PageTemplate.questions3 ||
+  PageTemplate.questions4 ||
+  PageTemplate.questions5 => l10n.templateQuestions(questionCount(t)),
+  PageTemplate.plannerDaily => l10n.templatePlannerDaily,
+  PageTemplate.plannerWeekly => l10n.templatePlannerWeekly,
+  PageTemplate.plannerMonthly => l10n.templatePlannerMonthly,
 };
 
 IconData pageTemplateIcon(PageTemplate t) => switch (t) {
@@ -21,6 +29,14 @@ IconData pageTemplateIcon(PageTemplate t) => switch (t) {
   PageTemplate.dotted => LucideIcons200.gripHorizontal,
   PageTemplate.lined => LucideIcons200.alignJustify,
   PageTemplate.coordinate => LucideIcons200.chartScatter,
+  PageTemplate.questions1 => LucideIcons200.layoutPanelLeft,
+  PageTemplate.questions2 ||
+  PageTemplate.questions3 ||
+  PageTemplate.questions4 ||
+  PageTemplate.questions5 => LucideIcons200.layoutList,
+  PageTemplate.plannerDaily => LucideIcons200.calendarClock,
+  PageTemplate.plannerWeekly => LucideIcons200.calendarRange,
+  PageTemplate.plannerMonthly => LucideIcons200.calendarDays,
 };
 
 /// Kâğıt rengi adı.
@@ -32,8 +48,9 @@ String pageColorLabel(AppLocalizations l10n, PageColor c) => switch (c) {
 
 /// "Sayfa ekle" menüsünün içi (menü çubuğu, hızlı erişim çubuğu, sayfa
 /// paneli): üstte yön (dikey / yatay) ve kâğıt rengi (beyaz / siyah /
-/// saman kâğıdı) seçimi (menüyü kapatmaz), altta zeminler. Zemine
-/// dokunmak [onInsert]'i seçili yön ve renkle çağırır.
+/// saman kâğıdı) seçimi (menüyü kapatmaz), altta zeminler: temel zeminler,
+/// soru çözümü sayfaları, planlayıcılar. Zemine dokunmak [onInsert]'i
+/// seçili yön ve renkle çağırır.
 /// [onInsert] `null` ise hepsi pasif. [keyPrefix] testlerin öğeleri
 /// bulması için.
 List<Widget> pageInsertMenuChildren(
@@ -76,14 +93,19 @@ List<Widget> pageInsertMenuChildren(
       trailingIcon: _Swatch(pageColorArgb(c)),
       child: Text(pageColorLabel(l10n, c)),
     ),
-  menuSeparator,
-  for (final t in PageTemplate.values)
+  for (final t in PageTemplate.values) ...[
+    // Gruplar: temel zeminler · soru çözümü · planlayıcı.
+    if (t == PageTemplate.blank ||
+        t == PageTemplate.questions1 ||
+        t == PageTemplate.plannerDaily)
+      menuSeparator,
     MenuItemButton(
       key: ValueKey('$keyPrefix-${t.name}'),
       leadingIcon: Icon(pageTemplateIcon(t)),
       onPressed: onInsert == null ? null : () => onInsert(t),
       child: Text(pageTemplateLabel(l10n, t)),
     ),
+  ],
 ];
 
 /// Kâğıt renginin küçük örneği (ince çerçeveli kare).

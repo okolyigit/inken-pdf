@@ -227,7 +227,31 @@ void main() {
       reason: 'geçersiz aralıkta yazdırılamaz',
     );
     await t.enterText(find.byKey(const ValueKey('print-range')), '2');
+    // Kopya sayısı elle yazılır; geçersizde yazdırılamaz, − / + kutuyu
+    // günceller.
+    await t.enterText(find.byKey(const ValueKey('print-copies')), '0');
+    await t.pump();
+    expect(find.text('1–99 arası bir sayı girin'), findsOneWidget);
+    expect(
+      t
+          .widget<FilledButton>(find.byKey(const ValueKey('print-submit')))
+          .onPressed,
+      isNull,
+      reason: 'geçersiz kopya sayısında yazdırılamaz',
+    );
+    await t.enterText(find.byKey(const ValueKey('print-copies')), '12');
+    await t.pump();
+    expect(find.text('1 sayfa · 12 kopya'), findsOneWidget);
+    await t.enterText(find.byKey(const ValueKey('print-copies')), '1');
     await t.tap(find.byKey(const ValueKey('print-copies-up')));
+    await t.pump();
+    expect(
+      t
+          .widget<TextField>(find.byKey(const ValueKey('print-copies')))
+          .controller!
+          .text,
+      '2',
+    );
     await t.tap(find.byKey(const ValueKey('print-drawings')));
     await t.pump(const Duration(milliseconds: 300));
     await t.ensureVisible(find.byKey(const ValueKey('print-more')));

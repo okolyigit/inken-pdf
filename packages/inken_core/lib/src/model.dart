@@ -69,7 +69,26 @@ enum ShapeKind {
 }
 
 /// Araya eklenen sayfaların zemini.
-enum PageTemplate { blank, grid, dotted, lined, coordinate }
+///
+/// `questions1` … `questions5` (format 5): soru kutusu ve kareli çözüm
+/// alanı olan soru çözümü sayfaları; `plannerDaily`, `plannerWeekly`,
+/// `plannerMonthly` (format 5): tarihsiz, yazısız planlayıcılar. Düzenleri
+/// `templateLayout`.
+enum PageTemplate {
+  blank,
+  grid,
+  dotted,
+  lined,
+  coordinate,
+  questions1,
+  questions2,
+  questions3,
+  questions4,
+  questions5,
+  plannerDaily,
+  plannerWeekly,
+  plannerMonthly,
+}
 
 /// Araya eklenen sayfanın kâğıt rengi (beyaz, siyah, saman kâğıdı).
 enum PageColor { white, black, straw }

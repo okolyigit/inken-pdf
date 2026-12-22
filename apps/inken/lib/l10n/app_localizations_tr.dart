@@ -786,6 +786,20 @@ class AppLocalizationsTr extends AppLocalizations {
   String get templateCoordinate => 'Koordinat düzlemi';
 
   @override
+  String get templatePlannerDaily => 'Günlük planlayıcı';
+
+  @override
+  String get templatePlannerWeekly => 'Haftalık planlayıcı';
+
+  @override
+  String get templatePlannerMonthly => 'Aylık planlayıcı';
+
+  @override
+  String templateQuestions(int count) {
+    return '$count soruluk sayfa';
+  }
+
+  @override
   String pageDeleted(int page) {
     return '$page. sayfa silindi';
   }
@@ -1354,6 +1368,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get printCustomScale => 'Özel';
+
+  @override
+  String printCopiesInvalid(int min, int max) {
+    return '$min–$max arası bir sayı girin';
+  }
 
   @override
   String printScaleInvalid(int min, int max) {

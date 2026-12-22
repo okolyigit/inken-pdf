@@ -1134,6 +1134,15 @@ void _insertTemplatePage(
         }
         p.FPDFPath_SetDrawMode(dots, FPDF_FILLMODE_WINDING, 0);
         p.FPDFPage_InsertObject(page, dots);
+      case PageTemplate.questions1 ||
+          PageTemplate.questions2 ||
+          PageTemplate.questions3 ||
+          PageTemplate.questions4 ||
+          PageTemplate.questions5 ||
+          PageTemplate.plannerDaily ||
+          PageTemplate.plannerWeekly ||
+          PageTemplate.plannerMonthly:
+        _drawTemplateLayout(page, templateLayout(template, w, h), h, color);
     }
     if (p.FPDFPage_GenerateContent(page) == 0) {
       throw StateError('Sayfa içeriği üretilemedi');
@@ -1142,6 +1151,54 @@ void _insertTemplatePage(
     p.FPDF_ClosePage(page);
   }
 }
+
+/// [templateLayout] çizgilerini sayfaya yazar: her görünüş tek bir yol
+/// nesnesi. Kâğıt rengine göre: çerçeve orta gri (siyah kâğıtta açık),
+/// kare çizgileri temel kareli zeminden belirgin açık, planlayıcının yazı
+/// satırları kare çizgisinden bir tık belirgin.
+void _drawTemplateLayout(
+  FPDF_PAGE page,
+  List<TemplatePath> layout,
+  double h,
+  PageColor color,
+) {
+  final p = _p;
+  for (final stroke in TemplateStroke.values) {
+    final paths = [for (final t in layout) if (t.stroke == stroke) t];
+    if (paths.isEmpty) continue;
+    final path = p.FPDFPageObj_CreateNewPath(0, 0);
+    for (final t in paths) {
+      // PDF uzayında orijin sol alt.
+      final (x0, y0) = t.points.first;
+      p.FPDFPath_MoveTo(path, x0, h - y0);
+      for (final (x, y) in t.points.skip(1)) {
+        p.FPDFPath_LineTo(path, x, h - y);
+      }
+      if (t.closed) p.FPDFPath_Close(path);
+    }
+    final (r, g, b, width) = templateStrokeStyle(stroke, color);
+    p.FPDFPageObj_SetStrokeColor(path, r, g, b, 255);
+    p.FPDFPageObj_SetStrokeWidth(path, width);
+    p.FPDFPath_SetDrawMode(path, FPDF_FILLMODE_NONE, 1);
+    p.FPDFPage_InsertObject(page, path);
+  }
+}
+
+/// Zemin çizgisinin rengi (r, g, b) ve kalınlığı (pt), kâğıt rengine göre.
+(int, int, int, double) templateStrokeStyle(
+  TemplateStroke stroke,
+  PageColor color,
+) => switch ((stroke, color)) {
+  (TemplateStroke.frame, PageColor.white) => (138, 147, 163, 0.5),
+  (TemplateStroke.frame, PageColor.black) => (107, 115, 128, 0.5),
+  (TemplateStroke.frame, PageColor.straw) => (138, 127, 99, 0.5),
+  (TemplateStroke.grid, PageColor.white) => (228, 233, 241, 0.3),
+  (TemplateStroke.grid, PageColor.black) => (38, 43, 51, 0.3),
+  (TemplateStroke.grid, PageColor.straw) => (226, 208, 154, 0.3),
+  (TemplateStroke.rule, PageColor.white) => (205, 213, 226, 0.4),
+  (TemplateStroke.rule, PageColor.black) => (58, 65, 76, 0.4),
+  (TemplateStroke.rule, PageColor.straw) => (205, 186, 130, 0.4),
+};
 
 // ------------------------------------------------------------- ek dosya
 

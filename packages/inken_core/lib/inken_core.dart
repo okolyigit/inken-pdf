@@ -22,6 +22,7 @@ export 'src/pages.dart';
 export 'src/print_layout.dart';
 export 'src/serialization.dart';
 export 'src/stroke_builder.dart';
+export 'src/template_layout.dart';
 export 'src/text_font.dart';
 export 'src/text_layout.dart';
 export 'src/zip.dart';

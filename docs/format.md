@@ -23,15 +23,15 @@ Inken'in kaydettiği dosya sıradan bir PDF'tir. Her PDF okuyucu çizimleri gör
   - `inken.json` geçersizse;
   - modeldeki sayfa sayısı dosyadakiyle tutmuyorsa (dosya başka bir programla değiştirilmiş).
 
-## `inken.json` şeması (formatVersion 3)
+## `inken.json` şeması (formatVersion 5)
 
 ```jsonc
 {
-  "formatVersion": 3,
+  "formatVersion": 5,
   "pages": [
     {
       "sourceIndex": 0,          // bu sayfanın dosyadaki sırası (0'dan)
-      "template": null,          // Inken'in eklediği sayfalarda: blank | grid | dotted | lined | coordinate
+      "template": null,          // Inken'in eklediği sayfalarda: blank | grid | dotted | lined | coordinate | questions1 … questions5 | plannerDaily | plannerWeekly | plannerMonthly
       "color": "black",          // isteğe bağlı, eklenen sayfanın kâğıdı: black | straw (yoksa beyaz)
       "width": 595.0,            // pt, ekranda göründüğü hâliyle (/Rotate uygulanmış)
       "height": 842.0,
@@ -93,6 +93,8 @@ Görselin pikselleri dosyada iki kez bulunur: görünümde (sıkıştırılmış
 - **1:** çizgi, şekil, metin.
 - **2:** görsel (`image`) öğesi ve görsel ekleri. 1 → 2 dönüştürücüsü veriye dokunmaz; sürüm, görselli dosyayı eski uygulamanın açıp görselleri sessizce silmemesi için arttı (eski uygulama "daha yeni sürüm" der ve dosyayı açmaz).
 - **3:** koordinat düzlemi şekli (`kind: coordinate`). 2 → 3 dönüştürücüsü veriye dokunmaz; sürüm, eski uygulama böyle bir dosyayı "bozuk" yerine "daha yeni sürümle yazılmış" diye geri çevirsin diye arttı.
+- **4:** görselde opaklık, döndürme ve kırpma (`opacity`, `rotation`, `cropLeft` … `cropBottom`). 3 → 4 dönüştürücüsü veriye dokunmaz; eksik alanlar varsayılanı alır.
+- **5:** soru çözümü sayfaları (`template: questions1` … `questions5`: soru kutusu ve çok hafif kareli çözüm alanı) ve planlayıcılar (`plannerDaily`, `plannerWeekly`, `plannerMonthly`: tarihsiz, yazısız); düzen `inken_core` `templateLayout`'ta, kayıtta sayfa içeriğine çizilir. 4 → 5 dönüştürücüsü veriye dokunmaz; sürüm, eski uygulama böyle bir dosyayı "bozuk" yerine "daha yeni sürümle yazılmış" diye geri çevirsin diye arttı.
 
 ## Sürüm değişikliği
 

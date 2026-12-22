@@ -148,6 +148,14 @@ const _$PageTemplateEnumMap = {
   PageTemplate.dotted: 'dotted',
   PageTemplate.lined: 'lined',
   PageTemplate.coordinate: 'coordinate',
+  PageTemplate.questions1: 'questions1',
+  PageTemplate.questions2: 'questions2',
+  PageTemplate.questions3: 'questions3',
+  PageTemplate.questions4: 'questions4',
+  PageTemplate.questions5: 'questions5',
+  PageTemplate.plannerDaily: 'plannerDaily',
+  PageTemplate.plannerWeekly: 'plannerWeekly',
+  PageTemplate.plannerMonthly: 'plannerMonthly',
 };
 
 const _$PageColorEnumMap = {

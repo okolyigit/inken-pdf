@@ -829,6 +829,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templateCoordinate => 'Coordinate plane';
 
   @override
+  String get templatePlannerDaily => 'Daily planner';
+
+  @override
+  String get templatePlannerWeekly => 'Weekly planner';
+
+  @override
+  String get templatePlannerMonthly => 'Monthly planner';
+
+  @override
+  String templateQuestions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count-question page',
+      one: '1-question page',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String pageDeleted(int page) {
     return 'Page $page deleted';
   }
@@ -1395,6 +1415,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printCustomScale => 'Custom';
+
+  @override
+  String printCopiesInvalid(int min, int max) {
+    return 'Enter a number from $min to $max';
+  }
 
   @override
   String printScaleInvalid(int min, int max) {

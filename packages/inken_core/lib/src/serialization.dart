@@ -17,7 +17,12 @@ class UnsupportedFormatVersion implements Exception {
 typedef _Migration = Map<String, dynamic> Function(Map<String, dynamic> json);
 
 /// Sürüm N → N+1 dönüştürücüleri. Format değişince buraya eklenir.
-const Map<int, _Migration> _migrations = {1: _v1ToV2, 2: _v2ToV3, 3: _v3ToV4};
+const Map<int, _Migration> _migrations = {
+  1: _v1ToV2,
+  2: _v2ToV3,
+  3: _v3ToV4,
+  4: _v4ToV5,
+};
 
 /// 2: görsel öğesi (`image`) eklendi. Eski veride değişecek bir şey yok;
 /// sürüm, görselli dosyayı eski uygulamanın açıp görselleri sessizce
@@ -34,6 +39,13 @@ Map<String, dynamic> _v2ToV3(Map<String, dynamic> json) => json;
 /// döndürülmemiş, kırpılmamış); eski veride değişecek bir şey yok. Sürüm,
 /// eski uygulama kırpılmış görseli kırpılmamış göstermesin diye arttı.
 Map<String, dynamic> _v3ToV4(Map<String, dynamic> json) => json;
+
+/// 5: soru çözümü sayfaları (`template: questions1` … `questions5`) ve
+/// planlayıcılar (`plannerDaily`, `plannerWeekly`, `plannerMonthly`). Eski
+/// veride değişecek bir şey yok; sürüm, eski uygulama böyle bir dosyayı
+/// "bozuk" yerine "daha yeni sürümle yazılmış" diye geri çevirsin diye
+/// arttı.
+Map<String, dynamic> _v4ToV5(Map<String, dynamic> json) => json;
 
 String encodeInkenDocument(InkenDocument document) =>
     jsonEncode(document.toJson());

@@ -1472,6 +1472,30 @@ abstract class AppLocalizations {
   /// **'Koordinat düzlemi'**
   String get templateCoordinate;
 
+  /// No description provided for @templatePlannerDaily.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük planlayıcı'**
+  String get templatePlannerDaily;
+
+  /// No description provided for @templatePlannerWeekly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Haftalık planlayıcı'**
+  String get templatePlannerWeekly;
+
+  /// No description provided for @templatePlannerMonthly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aylık planlayıcı'**
+  String get templatePlannerMonthly;
+
+  /// Soru çözümü sayfası: soru kutusu ve kareli çözüm alanı; count soru sayısı (1–5).
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} soruluk sayfa'**
+  String templateQuestions(int count);
+
   /// No description provided for @pageDeleted.
   ///
   /// In tr, this message translates to:
@@ -2521,6 +2545,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Özel'**
   String get printCustomScale;
+
+  /// No description provided for @printCopiesInvalid.
+  ///
+  /// In tr, this message translates to:
+  /// **'{min}–{max} arası bir sayı girin'**
+  String printCopiesInvalid(int min, int max);
 
   /// No description provided for @printScaleInvalid.
   ///
