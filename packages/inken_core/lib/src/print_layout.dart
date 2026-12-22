@@ -70,6 +70,51 @@ List<int> printSequence(
         ];
 }
 
+/// Yazdırma sırasında boş sayfa: elle çift taraflıda arka yüzü olmayan
+/// son kâğıt için (kâğıt yazıcıdan boş geçer, ön ve arka yüzler eşleşir).
+const blankPage = -1;
+
+/// Seçilen sayfalardan hangileri basılır.
+enum PrintSides { all, odd, even }
+
+/// [pages] içinden [sides]: tek / çift, seçimdeki sıraya göre sayılır
+/// (1., 3., 5.… ya da 2., 4.…), sayfa numarasına göre değil; aralık 2–7'de
+/// "tek" 2, 4, 6'dır. Elle çift taraflıda ön ve arka yüz böyle eşleşir.
+List<int> pickSides(List<int> pages, PrintSides sides) => switch (sides) {
+  PrintSides.all => List.of(pages),
+  PrintSides.odd => [for (var i = 0; i < pages.length; i += 2) pages[i]],
+  PrintSides.even => [for (var i = 1; i < pages.length; i += 2) pages[i]],
+};
+
+/// Elle çift taraflı yazdırmanın iki geçişi: önce ön yüzler (seçimdeki 1.,
+/// 3., 5.… sayfa), kâğıtlar çevrilip yeniden takılınca arka yüzler (2., 4.…).
+/// Arka yüz listesi ön yüzlerle kâğıt kâğıt eşleşir; sayfa sayısı tekse son
+/// kâğıdın arka yüzü [blankPage]. [copies] ve [collate] iki geçişe aynı
+/// uygulanır. [reverseBacks]: arka yüzler ters sırada (kâğıt destesini
+/// yazıcı ters sırayla çekiyorsa).
+({List<int> fronts, List<int> backs}) manualDuplexPasses(
+  List<int> pages, {
+  int copies = 1,
+  bool collate = true,
+  bool reverseBacks = false,
+}) {
+  // Ön yüz sırası → o kâğıdın arka yüzü.
+  final sheets = [
+    for (var i = 0; i < pages.length; i += 2)
+      (front: pages[i], back: i + 1 < pages.length ? pages[i + 1] : blankPage),
+  ];
+  final order = printSequence(
+    [for (var i = 0; i < sheets.length; i++) i],
+    copies: copies,
+    collate: collate,
+  );
+  final backs = [for (final s in order) sheets[s].back];
+  return (
+    fronts: [for (final s in order) sheets[s].front],
+    backs: reverseBacks ? backs.reversed.toList() : backs,
+  );
+}
+
 /// Kâğıdın, [orientation]'a göre yönlendirilmiş boyutu (aynı birimde).
 ({double width, double height}) orientedPaper(
   double width,
@@ -96,8 +141,9 @@ typedef PagePlacement = ({
 /// noktadaki karşılığı (ör. 300 dpi: 300 / 72).
 ///
 /// [fit]: yazdırılabilir alana ([area], kâğıt biriminde; yoksa kâğıdın
-/// tamamı) oranı korunarak sığdırılır, ortalanır. Değilse gerçek boyut:
-/// kâğıdın ortasında, taşan kısım kesilir.
+/// tamamı) oranı korunarak sığdırılır, ortalanır. Değilse gerçek boyutun
+/// [scale] katı (1: gerçek boyut, 0,8: %80): kâğıdın ortasında, taşan kısım
+/// kesilir.
 ///
 /// [orientation] otomatikse ve sayfa ile kâğıdın yönü farklıysa sayfa
 /// döndürülür; elle seçilen yönde döndürülmez.
@@ -108,6 +154,7 @@ PagePlacement placeOnPaper({
   required double paperHeight,
   required double unitsPerPt,
   required bool fit,
+  double scale = 1,
   PrintOrientation orientation = PrintOrientation.auto,
   ({double x, double y, double width, double height})? area,
 }) {
@@ -130,7 +177,7 @@ PagePlacement placeOnPaper({
       rotate: rotate,
     );
   }
-  final pw = w * unitsPerPt, ph = h * unitsPerPt;
+  final pw = w * unitsPerPt * scale, ph = h * unitsPerPt * scale;
   return (
     x: (paperWidth - pw) / 2,
     y: (paperHeight - ph) / 2,
@@ -139,3 +186,19 @@ PagePlacement placeOnPaper({
     rotate: rotate,
   );
 }
+
+/// Özel ölçeğin sınırları (yüzde).
+const minPrintScalePercent = 25;
+const maxPrintScalePercent = 400;
+
+/// [place] kâğıdın ([paperWidth] × [paperHeight], aynı birimde) dışına
+/// taşıyor mu (yarım birimden fazla; yuvarlama payı).
+bool overflowsPaper(
+  PagePlacement place, {
+  required double paperWidth,
+  required double paperHeight,
+}) =>
+    place.x < -0.5 ||
+    place.y < -0.5 ||
+    place.x + place.width > paperWidth + 0.5 ||
+    place.y + place.height > paperHeight + 0.5;

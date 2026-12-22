@@ -872,6 +872,12 @@ abstract class AppLocalizations {
   /// **'Sayfa kaydırma çubuğu'**
   String get pageScrollbar;
 
+  /// No description provided for @pageScrollbarHorizontal.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yatay kaydırma çubuğu'**
+  String get pageScrollbarHorizontal;
+
   /// No description provided for @toolShape.
   ///
   /// In tr, this message translates to:
@@ -2510,6 +2516,24 @@ abstract class AppLocalizations {
   /// **'Gerçek boyut'**
   String get printActual;
 
+  /// No description provided for @printCustomScale.
+  ///
+  /// In tr, this message translates to:
+  /// **'Özel'**
+  String get printCustomScale;
+
+  /// No description provided for @printScaleInvalid.
+  ///
+  /// In tr, this message translates to:
+  /// **'%{min}–{max} arası bir değer girin'**
+  String printScaleInvalid(int min, int max);
+
+  /// No description provided for @printOverflow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa kâğıttan taşıyor; taşan kısım basılmaz.'**
+  String get printOverflow;
+
   /// No description provided for @printDrawings.
   ///
   /// In tr, this message translates to:
@@ -2563,6 +2587,90 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Kısa kenardan çevir'**
   String get printDuplexShort;
+
+  /// No description provided for @printDuplexManual.
+  ///
+  /// In tr, this message translates to:
+  /// **'Elle (kâğıdı çevirerek)'**
+  String get printDuplexManual;
+
+  /// No description provided for @printManualHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önce ön yüzler basılır; sonra kâğıtları çevirip arka yüzleri basarsınız.'**
+  String get printManualHint;
+
+  /// No description provided for @printReverseBacks.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arka yüzleri ters sırala'**
+  String get printReverseBacks;
+
+  /// No description provided for @printSides.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hangi sayfalar'**
+  String get printSides;
+
+  /// No description provided for @printSidesAll.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tümü'**
+  String get printSidesAll;
+
+  /// No description provided for @printSidesOdd.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tek'**
+  String get printSidesOdd;
+
+  /// No description provided for @printSidesEven.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çift'**
+  String get printSidesEven;
+
+  /// No description provided for @printSidesHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seçilen sayfalardaki sıraya göre: 1., 3., 5.… ya da 2., 4., 6.…'**
+  String get printSidesHint;
+
+  /// No description provided for @printSheets.
+  ///
+  /// In tr, this message translates to:
+  /// **'{sheets} kâğıt'**
+  String printSheets(int sheets);
+
+  /// No description provided for @printFlipTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kâğıtları çevirin'**
+  String get printFlipTitle;
+
+  /// No description provided for @printFlipBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ön yüzler yazıcıya gönderildi. Baskı bitince kâğıtları sırasını bozmadan alın, boş yüzlerine basılacak şekilde çevirip tepsiye geri koyun.'**
+  String get printFlipBody;
+
+  /// No description provided for @printFlipBlank.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son kâğıdın arkası boş kalır; yazıcıdan boş geçer.'**
+  String get printFlipBlank;
+
+  /// No description provided for @printFlipReverseHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arka yüzler yanlış kâğıda basılırsa bir dahaki sefere Diğer seçenekler\'de \"Arka yüzleri ters sırala\"yı açın.'**
+  String get printFlipReverseHint;
+
+  /// No description provided for @printBacks.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arka yüzleri yazdır'**
+  String get printBacks;
 
   /// No description provided for @printPaper.
   ///

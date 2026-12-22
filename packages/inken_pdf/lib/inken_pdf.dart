@@ -24,6 +24,7 @@ export 'src/pdf_io.dart'
         extractPdfPages,
         listAnnotations,
         parsePdfDate,
+        placePdfPagesOnPaper,
         readInkenPdf,
         readPdfInfo,
         writeFlattenedPdf,

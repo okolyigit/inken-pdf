@@ -441,6 +441,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pageScrollbar => 'Sayfa kaydırma çubuğu';
 
   @override
+  String get pageScrollbarHorizontal => 'Yatay kaydırma çubuğu';
+
+  @override
   String get toolShape => 'Şekil';
 
   @override
@@ -1350,6 +1353,17 @@ class AppLocalizationsTr extends AppLocalizations {
   String get printActual => 'Gerçek boyut';
 
   @override
+  String get printCustomScale => 'Özel';
+
+  @override
+  String printScaleInvalid(int min, int max) {
+    return '%$min–$max arası bir değer girin';
+  }
+
+  @override
+  String get printOverflow => 'Sayfa kâğıttan taşıyor; taşan kısım basılmaz.';
+
+  @override
   String get printDrawings => 'Çizimleri yazdır';
 
   @override
@@ -1375,6 +1389,55 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get printDuplexShort => 'Kısa kenardan çevir';
+
+  @override
+  String get printDuplexManual => 'Elle (kâğıdı çevirerek)';
+
+  @override
+  String get printManualHint =>
+      'Önce ön yüzler basılır; sonra kâğıtları çevirip arka yüzleri basarsınız.';
+
+  @override
+  String get printReverseBacks => 'Arka yüzleri ters sırala';
+
+  @override
+  String get printSides => 'Hangi sayfalar';
+
+  @override
+  String get printSidesAll => 'Tümü';
+
+  @override
+  String get printSidesOdd => 'Tek';
+
+  @override
+  String get printSidesEven => 'Çift';
+
+  @override
+  String get printSidesHint =>
+      'Seçilen sayfalardaki sıraya göre: 1., 3., 5.… ya da 2., 4., 6.…';
+
+  @override
+  String printSheets(int sheets) {
+    return '$sheets kâğıt';
+  }
+
+  @override
+  String get printFlipTitle => 'Kâğıtları çevirin';
+
+  @override
+  String get printFlipBody =>
+      'Ön yüzler yazıcıya gönderildi. Baskı bitince kâğıtları sırasını bozmadan alın, boş yüzlerine basılacak şekilde çevirip tepsiye geri koyun.';
+
+  @override
+  String get printFlipBlank =>
+      'Son kâğıdın arkası boş kalır; yazıcıdan boş geçer.';
+
+  @override
+  String get printFlipReverseHint =>
+      'Arka yüzler yanlış kâğıda basılırsa bir dahaki sefere Diğer seçenekler\'de \"Arka yüzleri ters sırala\"yı açın.';
+
+  @override
+  String get printBacks => 'Arka yüzleri yazdır';
 
   @override
   String get printPaper => 'Kâğıt';

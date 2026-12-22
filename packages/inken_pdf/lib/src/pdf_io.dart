@@ -8,6 +8,7 @@
 
 import 'dart:convert';
 import 'dart:ffi';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
@@ -809,35 +810,203 @@ const ({double width, double height}) a4Portrait = (
 /// Sayfa, eklenen boş sayfalarla aynı kodla (`_insertTemplatePage`) üretilir.
 /// [pdf]'in yalnızca [pages] sayfalarını (0'dan, verilen sırayla; tekrar
 /// olabilir) içeren yeni bir PDF. Yazdırırken seçilen aralık için
-/// (Android'in yazdırma ekranı belgenin tamamını gösterir).
+/// (Android'in yazdırma ekranı belgenin tamamını gösterir). [blankPage]
+/// yerine boş sayfa girer, önceki (yoksa sonraki) sayfanın boyutunda (elle
+/// çift taraflıda arkası boş kalan kâğıt).
 Uint8List extractPdfPages(Uint8List pdf, List<int> pages) {
   if (pages.isEmpty) throw ArgumentError.value(pages, 'pages', 'boş');
   final p = _p;
   final src = _Doc.open(pdf);
   try {
     final count = p.FPDF_GetPageCount(src.doc);
-    if (pages.any((i) => i < 0 || i >= count)) {
+    if (pages.any((i) => i != blankPage && (i < 0 || i >= count))) {
       throw RangeError('Sayfa sırası 0..${count - 1} dışında: $pages');
     }
+    final real = [
+      for (final i in pages)
+        if (i != blankPage) i,
+    ];
     final dest = p.FPDF_CreateNewDocument();
     if (dest == nullptr) throw StateError('PDF oluşturulamadı');
     try {
-      using((a) {
-        final ids = a<Int>(pages.length);
-        for (final (i, page) in pages.indexed) {
-          ids[i] = page;
-        }
-        _check(
-          p.FPDF_ImportPagesByIndex(dest, src.doc, ids, pages.length, 0),
-          'ImportPagesByIndex',
+      if (real.isNotEmpty) {
+        using((a) {
+          final ids = a<Int>(real.length);
+          for (final (i, page) in real.indexed) {
+            ids[i] = page;
+          }
+          _check(
+            p.FPDF_ImportPagesByIndex(dest, src.doc, ids, real.length, 0),
+            'ImportPagesByIndex',
+          );
+        });
+      }
+      // Boş sayfalar yerlerine, sırayla: öncekiler yerleşmiş olur.
+      for (final (at, page) in pages.indexed) {
+        if (page != blankPage) continue;
+        final n = p.FPDF_GetPageCount(dest);
+        final size = n == 0 ? a4Portrait : _pageSize(dest, at > 0 ? at - 1 : 0);
+        _insertTemplatePage(
+          dest,
+          at,
+          size.width,
+          size.height,
+          PageTemplate.blank,
         );
-      });
+      }
       return _save(dest);
     } finally {
       p.FPDF_CloseDocument(dest);
     }
   } finally {
     src.close();
+  }
+}
+
+/// [pdf]'in her sayfasını [paper] boyutunda (pt, yönlendirilmiş) bir
+/// kâğıda, gerçek boyutun [scale] katı olarak ortalar: Linux'ta özel ölçekle
+/// yazdırmak için (CUPS'un ölçeği yüzde değil, "sayfanın ne kadarını
+/// doldursun"dur). Yerleşim yazdırma önizlemesi ve Windows'la aynıdır
+/// ([placeOnPaper], kenar payı yok): otomatik yönde yatay sayfa dikey kâğıtta
+/// saat yönünde döner. Sayfa, kutusu (CropBox) dışını göstermeden form
+/// nesnesi olarak girer; kâğıttan taşan kısım kesilir.
+Uint8List placePdfPagesOnPaper(
+  Uint8List pdf, {
+  required ({double width, double height}) paper,
+  required double scale,
+  PrintOrientation orientation = PrintOrientation.auto,
+}) {
+  if (scale <= 0) throw ArgumentError.value(scale, 'scale', 'pozitif olmalı');
+  final p = _p;
+  final src = _Doc.open(pdf);
+  try {
+    final count = p.FPDF_GetPageCount(src.doc);
+    final dest = p.FPDF_CreateNewDocument();
+    if (dest == nullptr) throw StateError('PDF oluşturulamadı');
+    try {
+      for (var i = 0; i < count; i++) {
+        final page = p.FPDF_LoadPage(src.doc, i);
+        if (page == nullptr) throw StateError('Sayfa $i açılamadı');
+        final ({PdfAffine toUser, double width, double height}) shown;
+        final PdfRect box;
+        try {
+          box = using((a) {
+            final r = a<FS_RECTF>();
+            if (p.FPDF_GetPageBoundingBox(page, r) == 0) {
+              throw StateError('Sayfa kutusu okunamadı');
+            }
+            return (
+              left: r.ref.left,
+              bottom: r.ref.bottom,
+              right: r.ref.right,
+              top: r.ref.top,
+            );
+          });
+          final rotation = p.FPDFPage_GetRotation(page);
+          // Form nesnesi sayfanın /Rotate'ini kendisi uygular; döndürmeyi
+          // aşağıdaki dönüşüm verir, kaynak kopyada sıfırlanır (dosyaya
+          // yazılmaz).
+          p.FPDFPage_SetRotation(page, 0);
+          final w = box.right - box.left, h = box.top - box.bottom;
+          shown = (
+            toUser: pageToPdfTransform(box, rotation),
+            width: rotation.isOdd ? h : w,
+            height: rotation.isOdd ? w : h,
+          );
+        } finally {
+          p.FPDF_ClosePage(page);
+        }
+        final place = placeOnPaper(
+          pageWidth: shown.width,
+          pageHeight: shown.height,
+          paperWidth: paper.width,
+          paperHeight: paper.height,
+          unitsPerPt: 1,
+          fit: false,
+          scale: scale,
+          orientation: orientation,
+        );
+        // Görünen sayfa (sol üst, y aşağı) → kâğıt (sol üst, y aşağı).
+        final s = scale;
+        final onPaper = place.rotate
+            ? PdfAffine(0, s, -s, 0, place.x + s * shown.height, place.y)
+            : PdfAffine(s, 0, 0, s, place.x, place.y);
+        // Kâğıt → PDF uzayı (sol alt, y yukarı).
+        final toPdf = PdfAffine.flipY(paper.height);
+        final m = _then(_then(_invert(shown.toUser), onPaper), toPdf);
+
+        final out = p.FPDFPage_New(dest, i, paper.width, paper.height);
+        if (out == nullptr) throw StateError('Sayfa eklenemedi');
+        try {
+          final xobject = p.FPDF_NewXObjectFromPage(dest, src.doc, i);
+          if (xobject == nullptr) throw StateError('Sayfa nesnesi yapılamadı');
+          try {
+            final form = p.FPDF_NewFormObjectFromXObject(xobject);
+            if (form == nullptr) throw StateError('Form nesnesi yapılamadı');
+            p.FPDFPageObj_Transform(form, m.a, m.b, m.c, m.d, m.e, m.f);
+            p.FPDFPage_InsertObject(out, form);
+          } finally {
+            p.FPDF_CloseXObject(xobject);
+          }
+          _check(p.FPDFPage_GenerateContent(out), 'GenerateContent');
+          // Sayfa kutusunun dışı görünmesin (form nesnesi MediaBox'ı çizer).
+          final (x0, y0) = m.apply(box.left, box.bottom);
+          final (x1, y1) = m.apply(box.right, box.top);
+          final clip = p.FPDF_CreateClipPath(
+            math.min(x0, x1),
+            math.min(y0, y1),
+            math.max(x0, x1),
+            math.max(y0, y1),
+          );
+          p.FPDFPage_InsertClipPath(out, clip);
+          p.FPDF_DestroyClipPath(clip);
+        } finally {
+          p.FPDF_ClosePage(out);
+        }
+      }
+      return _save(dest);
+    } finally {
+      p.FPDF_CloseDocument(dest);
+    }
+  } finally {
+    src.close();
+  }
+}
+
+/// Önce [first], sonra [second].
+PdfAffine _then(PdfAffine first, PdfAffine second) => PdfAffine(
+  second.a * first.a + second.c * first.b,
+  second.b * first.a + second.d * first.b,
+  second.a * first.c + second.c * first.d,
+  second.b * first.c + second.d * first.d,
+  second.a * first.e + second.c * first.f + second.e,
+  second.b * first.e + second.d * first.f + second.f,
+);
+
+PdfAffine _invert(PdfAffine m) {
+  final det = m.a * m.d - m.b * m.c;
+  return PdfAffine(
+    m.d / det,
+    -m.b / det,
+    -m.c / det,
+    m.a / det,
+    (m.c * m.f - m.d * m.e) / det,
+    (m.b * m.e - m.a * m.f) / det,
+  );
+}
+
+/// [index] sayfasının boyutu (pt).
+({double width, double height}) _pageSize(FPDF_DOCUMENT doc, int index) {
+  final p = _p;
+  final page = p.FPDF_LoadPage(doc, index);
+  if (page == nullptr) throw StateError('Sayfa $index açılamadı');
+  try {
+    return (
+      width: p.FPDF_GetPageWidthF(page),
+      height: p.FPDF_GetPageHeightF(page),
+    );
+  } finally {
+    p.FPDF_ClosePage(page);
   }
 }
 

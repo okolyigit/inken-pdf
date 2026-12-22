@@ -22,20 +22,27 @@ final pageScrollbarProvider = NotifierProvider<PageScrollbarNotifier, bool>(
   PageScrollbarNotifier.new,
 );
 
-/// Sağ kenarda dikey kaydırma çubuğu: tutamağı sürüklemek belgeyi kaydırır,
-/// çubuğa dokunmak o konuma atlar. Sürüklerken yanında "42 / 107" görünür.
+/// Kaydırma çubuğu. Dikey ([Axis.vertical]): sağ kenarda; tutamağı
+/// sürüklemek belgeyi kaydırır, çubuğa dokunmak o konuma atlar, sürüklerken
+/// yanında "42 / 107" görünür. Yatay ([Axis.horizontal]): alt kenarda,
+/// yalnızca sayfa yakınlaştırılıp ekrandan genişleyince görünür.
 ///
-/// Görünen çubuk incedir; dokunma alanı [hitWidth] genişliğindedir (akıllı
+/// Görünen çubuk incedir; dokunma alanı [hitWidth] kalınlığındadır (akıllı
 /// tahtada parmakla tutulabilsin).
 class PageScrollbar extends StatefulWidget {
-  const PageScrollbar({super.key, required this.scroller});
+  const PageScrollbar({
+    super.key,
+    required this.scroller,
+    this.axis = Axis.vertical,
+  });
 
   final PageScroller scroller;
+  final Axis axis;
 
-  /// Dokunma alanının genişliği.
+  /// Dokunma alanının kalınlığı.
   static const double hitWidth = 24;
 
-  /// Tutamağın en küçük yüksekliği.
+  /// Tutamağın en küçük uzunluğu.
   static const double minThumb = 40;
 
   @override
@@ -48,40 +55,54 @@ class _PageScrollbarState extends State<PageScrollbar> {
   /// Sürükleme sürerken gösterilen konum (kaydırma gecikse de titremesin).
   double? _dragFraction;
   double _startFraction = 0;
-  double _startY = 0;
+  double _start = 0;
 
-  double _thumbHeight(double track) => (track * widget.scroller.visibleFraction)
-      .clamp(PageScrollbar.minThumb, track / 2);
+  bool get _vertical => widget.axis == Axis.vertical;
 
-  void _jumpTo(double y, double track) {
-    final thumb = _thumbHeight(track);
+  double? get _fraction => _vertical
+      ? widget.scroller.scrollFraction
+      : widget.scroller.horizontalFraction;
+
+  double get _visible => _vertical
+      ? widget.scroller.visibleFraction
+      : widget.scroller.horizontalVisibleFraction;
+
+  void _scrollTo(double f) => _vertical
+      ? widget.scroller.scrollToFraction(f)
+      : widget.scroller.scrollToHorizontalFraction(f);
+
+  double _thumbLength(double track) =>
+      (track * _visible).clamp(PageScrollbar.minThumb, track / 2);
+
+  void _jumpTo(double at, double track) {
+    final thumb = _thumbLength(track);
     final travel = track - thumb;
     if (travel <= 0) return;
-    final f = ((y - thumb / 2) / travel).clamp(0.0, 1.0);
+    final f = ((at - thumb / 2) / travel).clamp(0.0, 1.0);
     setState(() => _dragFraction = f);
-    widget.scroller.scrollToFraction(f);
+    _scrollTo(f);
   }
 
-  void _dragStart(double y, double track) {
-    final f = widget.scroller.scrollFraction ?? 0;
-    final thumb = _thumbHeight(track);
-    final top = f * (track - thumb);
-    if (y < top || y > top + thumb) {
+  void _dragStart(double at, double track) {
+    final f = _fraction ?? 0;
+    final thumb = _thumbLength(track);
+    final from = f * (track - thumb);
+    if (at < from || at > from + thumb) {
       // Tutamağın dışından başlayan sürükleme: önce oraya atla.
-      _jumpTo(y, track);
+      _jumpTo(at, track);
     } else {
       setState(() => _dragFraction = f);
     }
     _startFraction = _dragFraction!;
-    _startY = y;
+    _start = at;
   }
 
-  void _dragUpdate(double y, double track) {
-    final travel = track - _thumbHeight(track);
+  void _dragUpdate(double at, double track) {
+    final travel = track - _thumbLength(track);
     if (travel <= 0) return;
-    final f = (_startFraction + (y - _startY) / travel).clamp(0.0, 1.0);
+    final f = (_startFraction + (at - _start) / travel).clamp(0.0, 1.0);
     setState(() => _dragFraction = f);
-    widget.scroller.scrollToFraction(f);
+    _scrollTo(f);
   }
 
   void _dragEnd() => setState(() => _dragFraction = null);
@@ -90,63 +111,88 @@ class _PageScrollbarState extends State<PageScrollbar> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final l10n = AppLocalizations.of(context);
+    final vertical = _vertical;
     return ListenableBuilder(
       listenable: widget.scroller,
       builder: (context, _) => LayoutBuilder(
         builder: (context, constraints) {
           final s = widget.scroller;
-          final fraction = _dragFraction ?? s.scrollFraction;
+          final fraction = _dragFraction ?? _fraction;
           if (fraction == null) return const SizedBox.shrink();
-          final track = constraints.maxHeight;
-          final thumb = _thumbHeight(track);
-          final top = fraction * (track - thumb);
+          final track = vertical ? constraints.maxHeight : constraints.maxWidth;
+          final thumb = _thumbLength(track);
+          final from = fraction * (track - thumb);
           final dragging = _dragFraction != null;
           final active = dragging || _hovered;
           final page = s.currentPage;
+          final thickness = active ? 8.0 : 5.0;
+          double main(Offset o) => vertical ? o.dy : o.dx;
           return Semantics(
-            label: l10n.pageScrollbar,
+            label: vertical ? l10n.pageScrollbar : l10n.pageScrollbarHorizontal,
             slider: true,
-            value: page == null ? null : '${page + 1} / ${s.pageCount}',
+            value: vertical
+                ? (page == null ? null : '${page + 1} / ${s.pageCount}')
+                : '%${(fraction * 100).round()}',
             child: MouseRegion(
               onEnter: (_) => setState(() => _hovered = true),
               onExit: (_) => setState(() => _hovered = false),
               child: GestureDetector(
-                key: const ValueKey('page-scrollbar'),
+                key: ValueKey(
+                  vertical ? 'page-scrollbar' : 'page-scrollbar-horizontal',
+                ),
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (d) {
-                  _jumpTo(d.localPosition.dy, track);
+                  _jumpTo(main(d.localPosition), track);
                   _dragEnd();
                 },
-                onVerticalDragStart: (d) =>
-                    _dragStart(d.localPosition.dy, track),
-                onVerticalDragUpdate: (d) =>
-                    _dragUpdate(d.localPosition.dy, track),
-                onVerticalDragEnd: (_) => _dragEnd(),
-                onVerticalDragCancel: _dragEnd,
+                onVerticalDragStart: vertical
+                    ? (d) => _dragStart(d.localPosition.dy, track)
+                    : null,
+                onVerticalDragUpdate: vertical
+                    ? (d) => _dragUpdate(d.localPosition.dy, track)
+                    : null,
+                onVerticalDragEnd: vertical ? (_) => _dragEnd() : null,
+                onVerticalDragCancel: vertical ? _dragEnd : null,
+                onHorizontalDragStart: vertical
+                    ? null
+                    : (d) => _dragStart(d.localPosition.dx, track),
+                onHorizontalDragUpdate: vertical
+                    ? null
+                    : (d) => _dragUpdate(d.localPosition.dx, track),
+                onHorizontalDragEnd: vertical ? null : (_) => _dragEnd(),
+                onHorizontalDragCancel: vertical ? null : _dragEnd,
                 child: SizedBox(
-                  width: PageScrollbar.hitWidth,
-                  height: track,
+                  width: vertical ? PageScrollbar.hitWidth : track,
+                  height: vertical ? track : PageScrollbar.hitWidth,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
                       Positioned(
-                        top: top,
-                        right: Space.s1,
-                        height: thumb,
+                        top: vertical ? from : null,
+                        right: vertical ? Space.s1 : null,
+                        left: vertical ? null : from,
+                        bottom: vertical ? null : Space.s1,
+                        height: vertical ? thumb : null,
+                        width: vertical ? null : thumb,
                         child: AnimatedContainer(
-                          key: const ValueKey('page-scrollbar-thumb'),
+                          key: ValueKey(
+                            vertical
+                                ? 'page-scrollbar-thumb'
+                                : 'page-scrollbar-horizontal-thumb',
+                          ),
                           duration: Motion.fast,
                           curve: Motion.curve,
-                          width: active ? 8 : 5,
+                          width: vertical ? thickness : null,
+                          height: vertical ? null : thickness,
                           decoration: BoxDecoration(
                             color: active ? c.brand : c.lineStrong,
                             borderRadius: BorderRadius.circular(Radii.pill),
                           ),
                         ),
                       ),
-                      if (dragging && page != null)
+                      if (vertical && dragging && page != null)
                         Positioned(
-                          top: top + thumb / 2 - 14,
+                          top: from + thumb / 2 - 14,
                           right: PageScrollbar.hitWidth + Space.s1,
                           child: Container(
                             key: const ValueKey('page-scrollbar-label'),

@@ -30,6 +30,54 @@ void main() {
     });
   });
 
+  group('tek / çift sayfalar', () {
+    test('seçimdeki sıraya göre', () {
+      expect(pickSides([0, 1, 2, 3, 4], PrintSides.all), [0, 1, 2, 3, 4]);
+      expect(pickSides([0, 1, 2, 3, 4], PrintSides.odd), [0, 2, 4]);
+      expect(pickSides([0, 1, 2, 3, 4], PrintSides.even), [1, 3]);
+      // Aralık 2–7 (0'dan 1..6): tek 2, 4, 6 → 1, 3, 5.
+      expect(pickSides([1, 2, 3, 4, 5, 6], PrintSides.odd), [1, 3, 5]);
+      expect(pickSides([1, 2, 3, 4, 5, 6], PrintSides.even), [2, 4, 6]);
+      expect(pickSides([7], PrintSides.even), isEmpty);
+      expect(pickSides(const [], PrintSides.odd), isEmpty);
+    });
+  });
+
+  group('elle çift taraflı', () {
+    test('çift sayıda sayfa: ön ve arka yüzler eşleşir', () {
+      final p = manualDuplexPasses([0, 1, 2, 3]);
+      expect(p.fronts, [0, 2]);
+      expect(p.backs, [1, 3]);
+    });
+
+    test('tek sayıda sayfa: son kâğıdın arkası boş', () {
+      final p = manualDuplexPasses([0, 1, 2, 3, 4]);
+      expect(p.fronts, [0, 2, 4]);
+      expect(p.backs, [1, 3, blankPage]);
+    });
+
+    test('arka yüzler ters sırada; boş sayfa yine son kâğıdın', () {
+      final p = manualDuplexPasses([0, 1, 2, 3, 4], reverseBacks: true);
+      expect(p.fronts, [0, 2, 4]);
+      expect(p.backs, [blankPage, 3, 1]);
+    });
+
+    test('kopyalar iki geçişte aynı düzende', () {
+      final c = manualDuplexPasses([0, 1, 2], copies: 2);
+      expect(c.fronts, [0, 2, 0, 2]);
+      expect(c.backs, [1, blankPage, 1, blankPage]);
+      final n = manualDuplexPasses([0, 1, 2], copies: 2, collate: false);
+      expect(n.fronts, [0, 0, 2, 2]);
+      expect(n.backs, [1, 1, blankPage, blankPage]);
+    });
+
+    test('aralık seçimi: seçimdeki sıra', () {
+      final p = manualDuplexPasses([4, 5, 6]);
+      expect(p.fronts, [4, 6]);
+      expect(p.backs, [5, blankPage]);
+    });
+  });
+
   group('kâğıda yerleştirme', () {
     final a4 = PaperSize.a4;
 
@@ -106,6 +154,55 @@ void main() {
       );
       expect(p.width, closeTo(148 / 25.4 * dpi, 0.01));
       expect(p.x, closeTo((paper.width - p.width) / 2, 1e-6));
+    });
+
+    test('özel ölçek: gerçek boyutun katı, ortada; taşma', () {
+      final half = placeOnPaper(
+        pageWidth: a4.widthPt,
+        pageHeight: a4.heightPt,
+        paperWidth: a4.widthPt,
+        paperHeight: a4.heightPt,
+        unitsPerPt: 1,
+        fit: false,
+        scale: 0.5,
+      );
+      expect(half.width, closeTo(a4.widthPt / 2, 1e-6));
+      expect(half.height, closeTo(a4.heightPt / 2, 1e-6));
+      expect(half.x, closeTo(a4.widthPt / 4, 1e-6));
+      expect(half.y, closeTo(a4.heightPt / 4, 1e-6));
+      expect(
+        overflowsPaper(half, paperWidth: a4.widthPt, paperHeight: a4.heightPt),
+        isFalse,
+      );
+      final big = placeOnPaper(
+        pageWidth: a4.widthPt,
+        pageHeight: a4.heightPt,
+        paperWidth: a4.widthPt,
+        paperHeight: a4.heightPt,
+        unitsPerPt: 300 / 72,
+        fit: false,
+        scale: 1.2,
+      );
+      expect(big.width, closeTo(a4.widthPt * 300 / 72 * 1.2, 1e-6));
+      expect(
+        overflowsPaper(
+          big,
+          paperWidth: a4.widthPt * 300 / 72,
+          paperHeight: a4.heightPt * 300 / 72,
+        ),
+        isTrue,
+      );
+      // Sığdırmada ölçek kullanılmaz.
+      final fit = placeOnPaper(
+        pageWidth: a4.widthPt,
+        pageHeight: a4.heightPt,
+        paperWidth: a4.widthPt,
+        paperHeight: a4.heightPt,
+        unitsPerPt: 1,
+        fit: true,
+        scale: 0.5,
+      );
+      expect(fit.width, closeTo(a4.widthPt, 1e-6));
     });
 
     test('kâğıt yönü', () {

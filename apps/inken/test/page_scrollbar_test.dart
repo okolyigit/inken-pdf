@@ -27,6 +27,23 @@ class _FakeScroller extends ChangeNotifier implements PageScroller {
     fraction = f;
     notifyListeners();
   }
+
+  /// Yatay: ekranda genişliğin yarısı görünür (yakınlaştırılmış).
+  double? horizontal;
+  final List<double> horizontalRequests = [];
+
+  @override
+  double? get horizontalFraction => horizontal;
+
+  @override
+  double get horizontalVisibleFraction => 0.5;
+
+  @override
+  Future<void> scrollToHorizontalFraction(double f) async {
+    horizontalRequests.add(f);
+    horizontal = f;
+    notifyListeners();
+  }
 }
 
 void main() {
@@ -107,5 +124,47 @@ void main() {
     scroller.notifyListeners();
     await t.pump();
     expect(find.byKey(const ValueKey('page-scrollbar')), findsNothing);
+  });
+
+  testWidgets('yatay çubuk: yalnızca belge ekrandan genişken; sürükleme', (
+    t,
+  ) async {
+    scroller = _FakeScroller();
+    await t.pumpWidget(
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Align(
+          alignment: Alignment.bottomLeft,
+          child: SizedBox(
+            width: 400,
+            child: PageScrollbar(scroller: scroller, axis: Axis.horizontal),
+          ),
+        ),
+      ),
+    );
+    final thumb = find.byKey(const ValueKey('page-scrollbar-horizontal-thumb'));
+    expect(thumb, findsNothing, reason: 'sığıyorsa çubuk yok');
+    scroller.horizontal = 0;
+    scroller.notifyListeners();
+    await t.pumpAndSettle();
+    // Tutamak 200 px (yarısı görünür, en çok yolun yarısı), yol 200 px.
+    expect(t.getSize(thumb).width, 200);
+    expect(t.getTopLeft(thumb).dx, 0);
+    final bar = find.byKey(const ValueKey('page-scrollbar-horizontal'));
+    final g = await t.startGesture(t.getTopLeft(bar) + const Offset(50, 12));
+    await g.moveBy(const Offset(30, 0));
+    await g.moveBy(const Offset(70, 0));
+    await g.up();
+    await t.pumpAndSettle();
+    // Sürükleme eşiği kadarı sayılmaz.
+    expect(scroller.horizontal, inInclusiveRange(0.3, 0.5));
+    expect(scroller.requests, isEmpty, reason: 'dikey konum değişmez');
+    expect(t.getTopLeft(thumb).dx, closeTo(scroller.horizontal! * 200, 1));
+    // Çubuğa dokunmak o konuma atlar.
+    await t.tapAt(t.getTopLeft(bar) + const Offset(390, 12));
+    await t.pumpAndSettle();
+    expect(scroller.horizontal, 1);
   });
 }

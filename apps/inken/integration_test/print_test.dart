@@ -273,6 +273,107 @@ void main() {
     await t.pump(const Duration(milliseconds: 200));
     expect(find.textContaining('PDF kabul etmiyor'), findsOneWidget);
 
+    // 4b) Tek / çift: seçimdeki sıraya göre süzülür.
+    ScaffoldMessenger.of(t.element(find.byType(InkLayer)))
+        .removeCurrentSnackBar();
+    printer.outcome = () => PrintOutcome.printed;
+    await openDialog(() => t.tap(find.byKey(const ValueKey('quick-print'))));
+    await t.tap(find.byKey(const ValueKey('seg-PrintSides.even')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('1 sayfa · 1 kopya'), findsOneWidget);
+    expect(find.textContaining('Seçilen sayfalardaki sıraya'), findsOneWidget);
+    await submit();
+    await _until(t, () => printer.calls.length == 4);
+    await t.pump(const Duration(milliseconds: 200));
+    expect(printer.calls.last.$3.pages, [1]);
+
+    // 4c) Elle çift taraflı: ön yüzler, kâğıtları çevir penceresi, arka
+    // yüzler; tek / çift satırı gizlenir.
+    ScaffoldMessenger.of(t.element(find.byType(InkLayer)))
+        .removeCurrentSnackBar();
+    await openDialog(() => t.tap(find.byKey(const ValueKey('quick-print'))));
+    await t.ensureVisible(find.byKey(const ValueKey('print-duplex')));
+    await t.tap(find.byKey(const ValueKey('print-duplex')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Elle (kâğıdı çevirerek)').last);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('seg-PrintSides.all')), findsNothing);
+    expect(find.text('2 sayfa · 1 kopya · 1 kâğıt'), findsOneWidget);
+    expect(find.byKey(const ValueKey('print-reverse-backs')), findsOneWidget);
+    await _shot(t, 'desktop-manual');
+    await submit();
+    await _until(
+      t,
+      () => find.byKey(const ValueKey('print-flip')).evaluate().isNotEmpty,
+    );
+    expect(printer.calls, hasLength(5));
+    expect(printer.calls.last.$3.pages, [0]);
+    expect(printer.calls.last.$3.copies, 1);
+    expect(find.textContaining('arkası boş'), findsNothing);
+    await t.pumpAndSettle();
+    await _shot(t, 'flip');
+    await t.tap(find.byKey(const ValueKey('print-flip-go')));
+    await _until(t, () => printer.calls.length == 6);
+    await t.pump(const Duration(milliseconds: 200));
+    expect(printer.calls.last.$3.pages, [1]);
+    expect(find.text('Yazıcıya gönderildi'), findsOneWidget);
+
+    // 4d) Kâğıtları çevir penceresinde vazgeç: arka yüzler gitmez.
+    ScaffoldMessenger.of(t.element(find.byType(InkLayer)))
+        .removeCurrentSnackBar();
+    await openDialog(() => t.tap(find.byKey(const ValueKey('quick-print'))));
+    await submit();
+    await _until(
+      t,
+      () => find.byKey(const ValueKey('print-flip')).evaluate().isNotEmpty,
+    );
+    await t.tap(find.byKey(const ValueKey('print-flip-cancel')));
+    await t.pumpAndSettle();
+    expect(printer.calls, hasLength(7));
+
+    // 4e) Özel ölçek: yüzde kutusu, − / +, taşma uyarısı, geçersiz değer.
+    await openDialog(() => t.tap(find.byKey(const ValueKey('quick-print'))));
+    await t.tap(find.byKey(const ValueKey('seg-PrintSize.custom')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('print-scale')), findsOneWidget);
+    await t.enterText(find.byKey(const ValueKey('print-scale')), '300');
+    await t.pump(const Duration(milliseconds: 500));
+    await _until(t, () => find.textContaining('taşıyor').evaluate().isNotEmpty);
+    await t.enterText(find.byKey(const ValueKey('print-scale')), '900');
+    await t.pump();
+    expect(find.textContaining('arası bir değer'), findsOneWidget);
+    expect(
+      t
+          .widget<FilledButton>(find.byKey(const ValueKey('print-submit')))
+          .onPressed,
+      isNull,
+      reason: 'geçersiz ölçekte yazdırılamaz',
+    );
+    await t.enterText(find.byKey(const ValueKey('print-scale')), '52');
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('print-scale-down')));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(
+      t
+          .widget<TextField>(find.byKey(const ValueKey('print-scale')))
+          .controller!
+          .text,
+      '50',
+    );
+    expect(find.textContaining('taşıyor'), findsNothing);
+    await _shot(t, 'desktop-scale');
+    // Elle çift taraflı hâlâ seçili (hatırlandı): iki iş.
+    await submit();
+    await _until(
+      t,
+      () => find.byKey(const ValueKey('print-flip')).evaluate().isNotEmpty,
+    );
+    await t.tap(find.byKey(const ValueKey('print-flip-cancel')));
+    await t.pumpAndSettle();
+    expect(printer.calls, hasLength(8));
+    expect(printer.calls.last.$3.fit, isFalse);
+    expect(printer.calls.last.$3.scale, 0.5);
+
     // 5) Telefon (Android gibi): yan menüde Dosya → Yazdır; yazıcı ve kopya
     // sistemin ekranında, pencerede yok.
     ScaffoldMessenger.of(t.element(find.byType(InkLayer)))
@@ -294,9 +395,15 @@ void main() {
     await _shot(t, 'phone');
     expect(t.takeException(), isNull);
     await submit();
-    await _until(t, () => printer.calls.length == 4);
+    await _until(t, () => printer.calls.length == 9);
     await t.pumpAndSettle();
     expect(printer.calls.last.$3.printer, isNull);
+    expect(printer.calls.last.$3.scale, 1, reason: 'telefonda ölçek yok');
+    expect(
+      printer.calls.last.$3.manualDuplex,
+      isFalse,
+      reason: 'telefonda elle çift taraflı yok (hatırlansa da)',
+    );
     expect(find.byType(Drawer), findsNothing, reason: 'menü kapanır');
 
     // Yan menü: bölümler kapanır, Ayarlar altta hep görünür.

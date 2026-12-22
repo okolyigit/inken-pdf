@@ -120,3 +120,20 @@ Future<Uint8List> extractPages(Uint8List pdf, List<int> pages) =>
     PdfrxEntryFunctions.instance.compute(_extract, (pdf, pages));
 
 Uint8List _extract((Uint8List, List<int>) r) => extractPdfPages(r.$1, r.$2);
+
+/// [placePdfPagesOnPaper], PDFium'un iş parçacığında.
+Future<Uint8List> placePagesOnPaper(
+  Uint8List pdf, {
+  required ({double width, double height}) paper,
+  required double scale,
+  PrintOrientation orientation = PrintOrientation.auto,
+}) => PdfrxEntryFunctions.instance.compute(_place, (
+  pdf,
+  paper,
+  scale,
+  orientation,
+));
+
+Uint8List _place(
+  (Uint8List, ({double width, double height}), double, PrintOrientation) r,
+) => placePdfPagesOnPaper(r.$1, paper: r.$2, scale: r.$3, orientation: r.$4);

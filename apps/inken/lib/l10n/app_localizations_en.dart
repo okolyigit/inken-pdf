@@ -466,6 +466,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pageScrollbar => 'Page scrollbar';
 
   @override
+  String get pageScrollbarHorizontal => 'Horizontal scrollbar';
+
+  @override
   String get toolShape => 'Shape';
 
   @override
@@ -1391,6 +1394,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get printActual => 'Actual size';
 
   @override
+  String get printCustomScale => 'Custom';
+
+  @override
+  String printScaleInvalid(int min, int max) {
+    return 'Enter a value from $min% to $max%';
+  }
+
+  @override
+  String get printOverflow =>
+      'The page doesn\'t fit on the paper; the overflow isn\'t printed.';
+
+  @override
   String get printDrawings => 'Print drawings';
 
   @override
@@ -1416,6 +1431,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printDuplexShort => 'Flip on short edge';
+
+  @override
+  String get printDuplexManual => 'Manually (turn the paper over)';
+
+  @override
+  String get printManualHint =>
+      'Front sides print first; then you turn the sheets over and print the back sides.';
+
+  @override
+  String get printReverseBacks => 'Reverse back-side order';
+
+  @override
+  String get printSides => 'Which pages';
+
+  @override
+  String get printSidesAll => 'All';
+
+  @override
+  String get printSidesOdd => 'Odd';
+
+  @override
+  String get printSidesEven => 'Even';
+
+  @override
+  String get printSidesHint =>
+      'Counted within the selected pages: 1st, 3rd, 5th… or 2nd, 4th, 6th…';
+
+  @override
+  String printSheets(int sheets) {
+    return '$sheets sheets';
+  }
+
+  @override
+  String get printFlipTitle => 'Turn the sheets over';
+
+  @override
+  String get printFlipBody =>
+      'The front sides were sent to the printer. When printing is done, take the sheets without changing their order, turn them over so the blank sides get printed and put them back in the tray.';
+
+  @override
+  String get printFlipBlank =>
+      'The last sheet\'s back stays blank; it passes through the printer empty.';
+
+  @override
+  String get printFlipReverseHint =>
+      'If the back sides land on the wrong sheets, turn on \"Reverse back-side order\" under More options next time.';
+
+  @override
+  String get printBacks => 'Print back sides';
 
   @override
   String get printPaper => 'Paper';

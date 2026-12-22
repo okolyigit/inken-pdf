@@ -3,6 +3,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inken_core/inken_core.dart' show blankPage;
 import 'package:inken_pdf/inken_pdf.dart';
 
 import 'pdfium_test_helper.dart';
@@ -19,6 +20,19 @@ void main() {
     expect(outSizes, hasLength(3));
     expect(outSizes[0], sizes[1]);
     expect(outSizes[1], sizes[0]);
+  });
+
+  test('boş sayfa: önceki (yoksa sonraki) sayfanın boyutunda', () {
+    final src = fixture('two_pages.pdf');
+    final sizes = pageSizes(src);
+    final out = pageSizes(extractPdfPages(src, [1, blankPage, 0]));
+    expect(out, hasLength(3));
+    expect(out[0], sizes[1]);
+    expect(out[1], sizes[1]);
+    expect(out[2], sizes[0]);
+    final first = pageSizes(extractPdfPages(src, [blankPage, 0, blankPage]));
+    expect(first, [sizes[0], sizes[0], sizes[0]]);
+    expect(pageSizes(extractPdfPages(src, [blankPage])), hasLength(1));
   });
 
   test('sınır dışı sayfa ya da boş liste hata verir', () {

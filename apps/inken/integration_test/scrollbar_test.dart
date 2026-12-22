@@ -1,5 +1,6 @@
 // Sayfa kaydırma çubuğunu gerçek görüntüleyiciyle (pdfrx) doğrular.
 // Çalıştır: flutter test integration_test/scrollbar_test.dart -d linux
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -80,6 +81,41 @@ void main() {
     // Yolun yaklaşık yarısı (tutamak yüksekliği yolu biraz kısaltır).
     expect(c.scrollFraction, inInclusiveRange(0.45, 0.65));
     expect(c.currentPage, inInclusiveRange(40, 65));
+
+    // Yatay çubuk: sayfa ekrana sığarken yok; yakınlaştırınca altta çıkar,
+    // sürüklemek sağa kaydırır, dikey konum değişmez.
+    final hbar = find.byKey(const ValueKey('page-scrollbar-horizontal'));
+    // Animasyonlu: beklemeden kareleri ilerlet.
+    unawaited(c.fitWidth());
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(c.horizontalFraction, isNull);
+    expect(hbar, findsNothing);
+    unawaited(c.setZoom(c.zoom * 3));
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(c.horizontalFraction, isNotNull);
+    expect(c.horizontalVisibleFraction, lessThan(0.5));
+    expect(hbar, findsOneWidget);
+    unawaited(c.scrollToHorizontalFraction(0));
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(c.horizontalFraction, closeTo(0, 0.01));
+    final top = c.scrollFraction!;
+    final h = t.getRect(hbar);
+    expect(h.bottom, closeTo(t.getRect(find.byType(ViewerPage)).bottom, 1));
+    final hg = await t.startGesture(Offset(h.left + 20, h.center.dy));
+    for (var i = 1; i <= 10; i++) {
+      await hg.moveTo(Offset(h.left + 20 + h.width * 0.06 * i, h.center.dy));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await hg.up();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(c.horizontalFraction, greaterThan(0.3));
+    expect(c.scrollFraction, closeTo(top, 0.01));
   });
 
   testWidgets('Page Down görüntüleyici odaktayken de tam bir sayfa gider', (

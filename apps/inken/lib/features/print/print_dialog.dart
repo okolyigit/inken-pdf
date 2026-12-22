@@ -24,6 +24,13 @@ typedef PreparePrintPdf = Future<String> Function({required bool drawings});
 /// Hangi sayfalar.
 enum PrintPages { all, current, range }
 
+/// Boyut: kâğıda sığdır, gerçek boyut ya da gerçek boyutun yüzdesi.
+enum PrintSize { fit, actual, custom }
+
+/// Çift taraflı seçeneği: yazıcının kendisi (uzun / kısa kenar) ya da elle,
+/// kâğıdı çevirerek.
+enum DuplexChoice { off, longEdge, shortEdge, manual }
+
 /// Inken'in yazdırma penceresi: önizleme, yazıcı, kopya, sayfalar, boyut,
 /// çizimler ve açılır kapanır "Diğer seçenekler". Telefonda tam ekran.
 /// Yazdır'a basılırsa seçilenler, vazgeçilirse `null`.
@@ -105,17 +112,54 @@ class PrintDialogState extends State<PrintDialog> {
   int copies = 1;
   PrintPages pagesMode = PrintPages.all;
   final _range = TextEditingController();
-  late bool fit = _flag('fit', true);
+  late PrintSize size = switch (_saved['size']) {
+    final String name =>
+      PrintSize.values.where((e) => e.name == name).firstOrNull ??
+          PrintSize.fit,
+    // Eski kayıt: yalnızca sığdır / gerçek boyut.
+    _ => _flag('fit', true) ? PrintSize.fit : PrintSize.actual,
+  };
+
+  /// Özel ölçek (yüzde); hatırlanır.
+  late int scalePercent = switch (_saved['scale']) {
+    final int v => v.clamp(minPrintScalePercent, maxPrintScalePercent),
+    _ => 100,
+  };
+  late final _scaleText = TextEditingController(text: '$scalePercent');
+
+  /// Özel ölçek kutusundaki yazı geçerli bir yüzde mi.
+  bool get scaleValid {
+    final v = int.tryParse(_scaleText.text.trim());
+    return v != null && v >= minPrintScalePercent && v <= maxPrintScalePercent;
+  }
+
+  bool get fit => size == PrintSize.fit;
+
+  /// Sığdırılmıyorsa gerçek boyutun katı.
+  double get scale => size == PrintSize.custom ? scalePercent / 100 : 1;
+
+  /// Önizlenen sayfa kâğıttan taşıyor mu (sığdırılmıyorsa).
+  bool overflow = false;
   late bool drawings = _flag('drawings', true);
   late bool more = _flag('more', false);
   late bool grayscale = _flag('grayscale', false);
   late bool collate = _flag('collate', true);
   bool reverse = false;
-  late PrintDuplex duplex = _pick(
+  PrintSides sides = PrintSides.all;
+  late DuplexChoice duplex = _pick(
     'duplex',
-    PrintDuplex.values,
-    PrintDuplex.off,
+    DuplexChoice.values,
+    DuplexChoice.off,
   );
+
+  /// Elle çift taraflıda arka yüzler ters sırada (yazıcıya bağlı;
+  /// hatırlanır).
+  late bool reverseBacks = _flag('reverseBacks', false);
+
+  /// Elle çift taraflı yalnızca yazıcının Inken'de seçildiği yerde
+  /// (Android'de sistemin ekranı iki işi bekletemez).
+  bool get manualDuplex =>
+      widget.service.choosesPrinter && duplex == DuplexChoice.manual;
   late PaperSize paper = _pick('paper', PaperSize.values, PaperSize.a4);
   late PrintOrientation orientation = _pick(
     'orientation',
@@ -146,6 +190,7 @@ class PrintDialogState extends State<PrintDialog> {
   @override
   void dispose() {
     _range.dispose();
+    _scaleText.dispose();
     _preview?.dispose();
     final raster = _raster;
     if (raster != null) unawaited(raster.dispose());
@@ -178,17 +223,33 @@ class PrintDialogState extends State<PrintDialog> {
 
   // ---- seçimler
 
-  /// Basılacak sayfalar (0'dan); geçersiz aralıkta `null`.
-  List<int>? get pages => switch (pagesMode) {
+  /// Seçilen sayfalar (0'dan), tek / çift süzülmeden; geçersiz aralıkta
+  /// `null`.
+  List<int>? get selectedPages => switch (pagesMode) {
     PrintPages.all => [for (var i = 0; i < widget.pageCount; i++) i],
     PrintPages.current => [widget.currentPage.clamp(0, widget.pageCount - 1)],
     PrintPages.range => parsePageRanges(_range.text, widget.pageCount),
   };
 
+  /// Basılacak sayfalar (0'dan): seçilenler, tek / çift süzülmüş (elle çift
+  /// taraflıda hepsi); geçersiz aralıkta `null`.
+  List<int>? get pages {
+    final list = selectedPages;
+    if (list == null || manualDuplex) return list;
+    return pickSides(list, sides);
+  }
+
+  /// Elle çift taraflıda kâğıt sayısı (bir kopya); değilse `null`.
+  int? get manualSheets {
+    final n = pages?.length ?? 0;
+    return manualDuplex && n > 1 ? (n + 1) ~/ 2 : null;
+  }
+
   String? get printer => _printer;
 
   bool get canPrint =>
       (pages?.isNotEmpty ?? false) &&
+      (size != PrintSize.custom || scaleValid) &&
       (!widget.service.choosesPrinter || _printer != null);
 
   PrintRequest request() => PrintRequest(
@@ -197,12 +258,19 @@ class PrintDialogState extends State<PrintDialog> {
     printer: widget.service.choosesPrinter ? _printer : null,
     copies: copies,
     collate: collate,
-    reverse: reverse,
+    reverse: !manualDuplex && reverse,
     fit: fit,
+    scale: widget.service.choosesPrinter ? scale : 1,
     grayscale: grayscale,
-    duplex: duplex,
+    duplex: switch (duplex) {
+      DuplexChoice.longEdge => PrintDuplex.longEdge,
+      DuplexChoice.shortEdge => PrintDuplex.shortEdge,
+      DuplexChoice.off || DuplexChoice.manual => PrintDuplex.off,
+    },
     paper: paper,
     orientation: orientation,
+    manualDuplex: manualDuplex,
+    reverseBacks: reverseBacks,
   );
 
   void _set(VoidCallback change) {
@@ -215,8 +283,40 @@ class PrintDialogState extends State<PrintDialog> {
     previewAt = 0;
   });
 
+  void setSides(PrintSides v) => _set(() {
+    sides = v;
+    previewAt = 0;
+  });
+
+  void setDuplex(DuplexChoice v) => _set(() {
+    duplex = v;
+    previewAt = 0;
+  });
+
   void setCopies(int n) => setState(() => copies = n.clamp(1, 99));
-  void setFit(bool v) => _set(() => fit = v);
+  void setSize(PrintSize v) => _set(() => size = v);
+
+  /// Özel ölçek: kutudan (yazı geçerliyse) ya da − / + düğmelerinden.
+  void setScalePercent(int v, {bool fromField = false}) {
+    final clamped = v.clamp(minPrintScalePercent, maxPrintScalePercent);
+    if (!fromField) _scaleText.text = '$clamped';
+    _set(() => scalePercent = clamped);
+  }
+
+  void scaleTextChanged() {
+    if (scaleValid) {
+      setScalePercent(int.parse(_scaleText.text.trim()), fromField: true);
+    } else {
+      setState(() {});
+    }
+  }
+
+  /// − / + adımı: 5'in katlarına.
+  static int stepScale(int v, int dir) {
+    final next = dir > 0 ? (v ~/ 5 + 1) * 5 : ((v + 4) ~/ 5 - 1) * 5;
+    return next.clamp(minPrintScalePercent, maxPrintScalePercent);
+  }
+
   void setDrawings(bool v) => _set(() => drawings = v);
   void setGrayscale(bool v) => _set(() => grayscale = v);
   void setPaper(PaperSize v) => _set(() => paper = v);
@@ -228,11 +328,14 @@ class PrintDialogState extends State<PrintDialog> {
     widget.settings.put(_key, {
       'printer': ?_printer,
       'fit': fit,
+      'size': size.name,
+      'scale': scalePercent,
       'drawings': drawings,
       'more': more,
       'grayscale': grayscale,
       'collate': collate,
       'duplex': duplex.name,
+      'reverseBacks': reverseBacks,
       'paper': paper.name,
       'orientation': orientation.name,
     });
@@ -260,6 +363,7 @@ class PrintDialogState extends State<PrintDialog> {
       paperHeight: p.height,
       unitsPerPt: 1,
       fit: fit || !widget.service.choosesPrinter,
+      scale: widget.service.choosesPrinter ? scale : 1,
       orientation: orientation,
       area: (
         x: _marginPt,
@@ -305,20 +409,36 @@ class PrintDialogState extends State<PrintDialog> {
         return;
       }
       final place = _placement(raster.pageSize(page));
+      final p = _paperPt;
+      final over = overflowsPaper(
+        place,
+        paperWidth: p.width,
+        paperHeight: p.height,
+      );
+      if (over != overflow) setState(() => overflow = over);
       final key =
-          '$path|$page|$fit|$grayscale|${paper.name}|'
+          '$path|$page|$fit|$scale|$grayscale|${paper.name}|'
           '${orientation.name}';
       if (key == _previewKey) {
         setState(() => _preparing = false);
         return;
       }
-      // Önizleme kâğıdın uzun kenarı ~1200 piksel olacak çözünürlükte.
-      final p = _paperPt;
-      final scale = 1200 / (p.width > p.height ? p.width : p.height);
+      // Önizleme kâğıdın uzun kenarı ~1200 piksel olacak çözünürlükte;
+      // büyütülen sayfa en çok 2400 piksel (kâğıtta görünen kısmı yeterli).
+      final long = [
+        p.width,
+        p.height,
+        place.width,
+        place.height,
+      ].reduce((a, b) => a > b ? a : b);
+      final px = [
+        1200 / (p.width > p.height ? p.width : p.height),
+        2400 / long,
+      ].reduce((a, b) => a < b ? a : b);
       final r = await raster.renderSized(
         page,
-        (place.width * scale).round(),
-        (place.height * scale).round(),
+        (place.width * px).round(),
+        (place.height * px).round(),
         rotate: place.rotate,
         grayscale: grayscale,
       );
@@ -471,12 +591,14 @@ class PrintDialogState extends State<PrintDialog> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(flex: 9, child: preview),
-                const SizedBox(width: Space.s6),
+                // Ayarlar solda, önizleme sağda: ayarla → kontrol et →
+                // altındaki Yazdır.
                 Expanded(
-                  flex: 10,
+                  flex: 11,
                   child: SingleChildScrollView(child: settings),
                 ),
+                const SizedBox(width: Space.s6),
+                Expanded(flex: 8, child: preview),
               ],
             ),
           ),
@@ -485,7 +607,10 @@ class PrintDialogState extends State<PrintDialog> {
             children: [
               Expanded(
                 child: Text(
-                  l10n.printSummary(count, copies),
+                  [
+                    l10n.printSummary(count, copies),
+                    if (manualSheets case final n?) l10n.printSheets(n),
+                  ].join(' · '),
                   key: const ValueKey('print-summary'),
                   style: InkenText.label.copyWith(color: c.inkMuted),
                 ),
@@ -790,16 +915,92 @@ class _Settings extends StatelessWidget {
             ],
           ),
         ),
+        if (!state.manualDuplex)
+          FormRow(
+            label: l10n.printSides,
+            hint: state.sides == PrintSides.all ? null : l10n.printSidesHint,
+            child: Segmented<PrintSides>(
+              dense: true,
+              value: state.sides,
+              onChanged: state.setSides,
+              options: [
+                (PrintSides.all, null, l10n.printSidesAll),
+                (PrintSides.odd, null, l10n.printSidesOdd),
+                (PrintSides.even, null, l10n.printSidesEven),
+              ],
+            ),
+          ),
         if (full)
           FormRow(
             label: l10n.printSize,
-            child: Segmented<bool>(
+            hint: !state.fit && state.overflow ? l10n.printOverflow : null,
+            below: state.size == PrintSize.custom
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: Space.s1),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        IconButton(
+                          key: const ValueKey('print-scale-down'),
+                          tooltip: l10n.printDecrease,
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(LucideIcons200.minus, size: 18),
+                          onPressed: state.scalePercent > minPrintScalePercent
+                              ? () => state.setScalePercent(
+                                  PrintDialogState.stepScale(
+                                    state.scalePercent,
+                                    -1,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        SizedBox(
+                          width: 112,
+                          child: TextField(
+                            key: const ValueKey('print-scale'),
+                            controller: state._scaleText,
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.end,
+                            style: InkenText.numeric.copyWith(color: c.ink),
+                            decoration: denseFieldDecoration.copyWith(
+                              suffixText: '%',
+                              errorText: state.scaleValid
+                                  ? null
+                                  : l10n.printScaleInvalid(
+                                      minPrintScalePercent,
+                                      maxPrintScalePercent,
+                                    ),
+                              errorMaxLines: 2,
+                            ),
+                            onChanged: (_) => state.scaleTextChanged(),
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('print-scale-up'),
+                          tooltip: l10n.printIncrease,
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(LucideIcons200.plus, size: 18),
+                          onPressed: state.scalePercent < maxPrintScalePercent
+                              ? () => state.setScalePercent(
+                                  PrintDialogState.stepScale(
+                                    state.scalePercent,
+                                    1,
+                                  ),
+                                )
+                              : null,
+                        ),
+                      ],
+                    ),
+                  )
+                : null,
+            child: Segmented<PrintSize>(
               dense: true,
-              value: state.fit,
-              onChanged: state.setFit,
+              value: state.size,
+              onChanged: state.setSize,
               options: [
-                (true, null, l10n.printFit),
-                (false, null, l10n.printActual),
+                (PrintSize.fit, null, l10n.printFit),
+                (PrintSize.actual, null, l10n.printActual),
+                (PrintSize.custom, null, l10n.printCustomScale),
               ],
             ),
           ),
@@ -841,9 +1042,11 @@ class _MoreOptions extends StatelessWidget {
 
     final summary = [
       state.grayscale ? l10n.printGray : l10n.printColorOn,
-      state.duplex == PrintDuplex.off
-          ? '${l10n.printDuplex}: ${l10n.printDuplexOff}'
-          : l10n.printDuplex,
+      switch (state.duplex) {
+        DuplexChoice.off => '${l10n.printDuplex}: ${l10n.printDuplexOff}',
+        DuplexChoice.manual => '${l10n.printDuplex}: ${l10n.printDuplexManual}',
+        _ => l10n.printDuplex,
+      },
       _paperName(state.paper),
       switch (state.orientation) {
         PrintOrientation.auto => l10n.printOrientationAuto,
@@ -907,14 +1110,15 @@ class _MoreOptions extends StatelessWidget {
               value: state.grayscale,
               onChanged: state.setGrayscale,
               options: [
-                (false, null, l10n.printColorOn),
-                (true, null, l10n.printGray),
+                (false, LucideIcons200.palette, l10n.printColorOn),
+                (true, LucideIcons200.contrast, l10n.printGray),
               ],
             ),
           ),
           FormRow(
             label: l10n.printDuplex,
-            child: DropdownButtonFormField<PrintDuplex>(
+            hint: state.manualDuplex ? l10n.printManualHint : null,
+            child: DropdownButtonFormField<DuplexChoice>(
               key: const ValueKey('print-duplex'),
               initialValue: state.duplex,
               isExpanded: true,
@@ -923,20 +1127,24 @@ class _MoreOptions extends StatelessWidget {
               decoration: denseFieldDecoration,
               items: [
                 DropdownMenuItem(
-                  value: PrintDuplex.off,
+                  value: DuplexChoice.off,
                   child: Text(l10n.printDuplexOff),
                 ),
                 DropdownMenuItem(
-                  value: PrintDuplex.longEdge,
+                  value: DuplexChoice.longEdge,
                   child: Text(l10n.printDuplexLong),
                 ),
                 DropdownMenuItem(
-                  value: PrintDuplex.shortEdge,
+                  value: DuplexChoice.shortEdge,
                   child: Text(l10n.printDuplexShort),
                 ),
+                DropdownMenuItem(
+                  key: const ValueKey('print-duplex-manual'),
+                  value: DuplexChoice.manual,
+                  child: Text(l10n.printDuplexManual),
+                ),
               ],
-              onChanged: (v) =>
-                  update(() => state.duplex = v ?? PrintDuplex.off),
+              onChanged: (v) => state.setDuplex(v ?? DuplexChoice.off),
             ),
           ),
           FormRow(
@@ -969,9 +1177,21 @@ class _MoreOptions extends StatelessWidget {
               value: state.orientation,
               onChanged: state.setOrientation,
               options: [
-                (PrintOrientation.auto, null, l10n.printOrientationAuto),
-                (PrintOrientation.portrait, null, l10n.printPortrait),
-                (PrintOrientation.landscape, null, l10n.printLandscape),
+                (
+                  PrintOrientation.auto,
+                  LucideIcons200.ratio,
+                  l10n.printOrientationAuto,
+                ),
+                (
+                  PrintOrientation.portrait,
+                  LucideIcons200.rectangleVertical,
+                  l10n.printPortrait,
+                ),
+                (
+                  PrintOrientation.landscape,
+                  LucideIcons200.rectangleHorizontal,
+                  l10n.printLandscape,
+                ),
               ],
             ),
           ),
@@ -986,12 +1206,19 @@ class _MoreOptions extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: FormCheck(
-                  key: const ValueKey('print-reverse'),
-                  label: l10n.printReverse,
-                  value: state.reverse,
-                  onChanged: (v) => update(() => state.reverse = v),
-                ),
+                child: state.manualDuplex
+                    ? FormCheck(
+                        key: const ValueKey('print-reverse-backs'),
+                        label: l10n.printReverseBacks,
+                        value: state.reverseBacks,
+                        onChanged: (v) => update(() => state.reverseBacks = v),
+                      )
+                    : FormCheck(
+                        key: const ValueKey('print-reverse'),
+                        label: l10n.printReverse,
+                        value: state.reverse,
+                        onChanged: (v) => update(() => state.reverse = v),
+                      ),
               ),
             ],
           ),
@@ -1014,4 +1241,63 @@ class _MoreOptions extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Elle çift taraflıda ön yüzler basıldıktan sonra: kâğıtları çevirip
+/// arka yüzleri yazdırmak için. [blankLast]: son kâğıdın arkası boş.
+/// "Arka yüzleri yazdır"a basılırsa `true`.
+Future<bool> showFlipSheetsDialog(
+  BuildContext context, {
+  required bool blankLast,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final c = context.colors;
+  final go = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => AlertDialog(
+      key: const ValueKey('print-flip'),
+      icon: Icon(LucideIcons200.refreshCw, color: c.inkMuted),
+      title: Text(l10n.printFlipTitle),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.printFlipBody,
+              style: InkenText.body.copyWith(color: c.ink),
+            ),
+            if (blankLast) ...[
+              const SizedBox(height: Space.s3),
+              Text(
+                l10n.printFlipBlank,
+                style: InkenText.body.copyWith(color: c.ink),
+              ),
+            ],
+            const SizedBox(height: Space.s3),
+            Text(
+              l10n.printFlipReverseHint,
+              style: InkenText.caption.copyWith(color: c.inkMuted),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('print-flip-cancel'),
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton.icon(
+          key: const ValueKey('print-flip-go'),
+          icon: const Icon(LucideIcons200.printer, size: 18),
+          label: Text(l10n.printBacks),
+          onPressed: () => Navigator.pop(context, true),
+        ),
+      ],
+    ),
+  );
+  return go ?? false;
 }

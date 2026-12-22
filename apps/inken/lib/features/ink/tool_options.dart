@@ -867,57 +867,105 @@ class Segmented<T> extends StatelessWidget {
         children: [
           for (final (v, icon, label) in options)
             Expanded(
-              child: Semantics(
-                button: true,
-                inMutuallyExclusiveGroup: true,
+              child: _SegmentItem(
+                key: ValueKey('seg-$v'),
                 selected: v == value,
-                label: iconOnly ? label : null,
-                child: Material(
-                  key: ValueKey('seg-$v'),
-                  color: v == value ? c.surfaceRaised : Colors.transparent,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    side: v == value
-                        ? BorderSide(color: c.line)
-                        : BorderSide.none,
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    hoverColor: c.surfaceHover,
-                    onTap: () => onChanged(v),
-                    child: SizedBox(
-                      height: dense ? 32 : 36,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (icon != null)
-                            Icon(
-                              icon,
-                              size: iconOnly ? 20 : 18,
-                              color: v == value ? c.brand : c.ink,
-                            ),
-                          if (!iconOnly) ...[
-                            if (icon != null) const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: InkenText.menu.copyWith(
-                                  color: v == value ? c.brand : c.ink,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                icon: icon,
+                label: label,
+                iconOnly: iconOnly,
+                height: dense ? 32 : 36,
+                onTap: () => onChanged(v),
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Bölümlü seçimin tek seçeneği. Seçili: [InkenColors.brandTint] zemin,
+/// [InkenColors.brand] kenar, [InkenColors.ink] yarı kalın yazı. Seçilmemiş:
+/// soluk [InkenColors.inkMuted]; üzerine gelince [InkenColors.ink]. Seçim
+/// yazı renginden değil zeminden okunur: seçilmemiş yazı seçiliden parlak
+/// olmamalı.
+class _SegmentItem extends StatefulWidget {
+  const _SegmentItem({
+    super.key,
+    required this.selected,
+    required this.icon,
+    required this.label,
+    required this.iconOnly,
+    required this.height,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final IconData? icon;
+  final String label;
+  final bool iconOnly;
+  final double height;
+  final VoidCallback onTap;
+
+  @override
+  State<_SegmentItem> createState() => _SegmentItemState();
+}
+
+class _SegmentItemState extends State<_SegmentItem> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final selected = widget.selected;
+    final fg = selected || _hover ? c.ink : c.inkMuted;
+    return Semantics(
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      label: widget.iconOnly ? widget.label : null,
+      child: Material(
+        color: selected ? c.brandTint : Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: selected ? BorderSide(color: c.brand) : BorderSide.none,
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          hoverColor: selected ? Colors.transparent : c.surfaceHover,
+          onHover: (h) => setState(() => _hover = h),
+          onTap: widget.onTap,
+          child: SizedBox(
+            height: widget.height,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (widget.icon != null)
+                  Icon(
+                    widget.icon,
+                    size: widget.iconOnly ? 20 : 18,
+                    color: selected ? c.brand : fg,
+                  ),
+                if (!widget.iconOnly) ...[
+                  if (widget.icon != null) const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: InkenText.menu.copyWith(
+                        color: fg,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : InkenText.menu.fontWeight,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -1152,11 +1152,27 @@ class _ViewerPageState extends ConsumerState<ViewerPage> {
       final path = await (prepared[choice.drawings] ??= prepare(
         drawings: choice.drawings,
       ));
-      final outcome = await printer.printPdf(
+      final passes = choice.request.manualPasses;
+      var outcome = await printer.printPdf(
         path,
         title: widget.document.name,
-        request: choice.request,
+        request: passes?.fronts ?? choice.request,
       );
+      // Elle çift taraflı: ön yüzler gidince kâğıtlar çevrilir, sonra arka
+      // yüzler.
+      if (passes != null && outcome == PrintOutcome.printed) {
+        if (!mounted) return;
+        final go = await showFlipSheetsDialog(
+          context,
+          blankLast: passes.backs.pages.contains(blankPage),
+        );
+        if (!go) return;
+        outcome = await printer.printPdf(
+          path,
+          title: widget.document.name,
+          request: passes.backs,
+        );
+      }
       switch (outcome) {
         case PrintOutcome.printed:
           messenger.showSnackBar(SnackBar(content: Text(l10n.printSent)));
@@ -2556,6 +2572,21 @@ class _ViewerPageState extends ConsumerState<ViewerPage> {
                   : Space.s3,
               bottom: phone ? Space.s4 : Space.s4 + Sizes.target + Space.s3,
               child: IdleFade(child: PageScrollbar(scroller: _controller)),
+            ),
+          // Altta yatay kaydırma çubuğu: yalnızca sayfa ekrandan genişken.
+          // Alttaki denetimler (sayfa çipi, yakınlaştırma) sonra gelir,
+          // dokunma onlarda kalır.
+          if (ref.watch(pageScrollbarProvider))
+            Positioned(
+              left: 0,
+              right: PageScrollbar.hitWidth,
+              bottom: 0,
+              child: IdleFade(
+                child: PageScrollbar(
+                  scroller: _controller,
+                  axis: Axis.horizontal,
+                ),
+              ),
             ),
           if (_searchOpen) _searchBox(phone: phone, panelTab: pagePanelTab),
           if (phone)

@@ -8,8 +8,8 @@ import 'package:pdfrx/pdfrx.dart';
 
 import 'page_geometry.dart';
 
-/// Belgenin dikey kaydırma konumu (sayfa kaydırma çubuğu için). Konum
-/// değişince haber verir.
+/// Belgenin dikey ve yatay kaydırma konumu (kaydırma çubukları için).
+/// Konum değişince haber verir.
 abstract interface class PageScroller implements Listenable {
   /// 0 en üst, 1 en alt; belge ekrana sığıyorsa `null`.
   double? get scrollFraction;
@@ -18,6 +18,16 @@ abstract interface class PageScroller implements Listenable {
   double get visibleFraction;
 
   Future<void> scrollToFraction(double fraction);
+
+  /// Yatay konum: 0 en sol, 1 en sağ; belge genişliği ekrana sığıyorsa
+  /// (yakınlaştırılmamışsa) `null`.
+  double? get horizontalFraction;
+
+  /// Görünen genişliğin belge genişliğine oranı.
+  double get horizontalVisibleFraction;
+
+  /// Yatayda [fraction] konumuna kaydırır; dikey konum değişmez.
+  Future<void> scrollToHorizontalFraction(double fraction);
 
   /// Ekranda baskın olan sayfa (0'dan başlar).
   int? get currentPage;
@@ -378,6 +388,51 @@ class InkenViewerController extends ChangeNotifier
     if (m == null) return;
     final top = fraction.clamp(0.0, 1.0) * m.range;
     await _pdf.goToPosition(documentOffset: Offset(m.left, top));
+  }
+
+  /// Yatay kaydırma konumu (0 en sol, 1 en sağ); belge genişliği ekrana
+  /// sığıyorsa ya da yerleşim hazır değilse `null`.
+  @override
+  double? get horizontalFraction {
+    final m = _horizontalMetrics();
+    if (m == null) return null;
+    return (m.left / m.range).clamp(0.0, 1.0);
+  }
+
+  @override
+  double get horizontalVisibleFraction {
+    final m = _horizontalMetrics();
+    if (m == null) return 1;
+    return (m.viewWidth / (m.range + m.viewWidth)).clamp(0.0, 1.0);
+  }
+
+  /// Belgeyi yatayda [fraction] konumuna kaydırır; dikey konum ve
+  /// yakınlaştırma değişmez.
+  @override
+  Future<void> scrollToHorizontalFraction(double fraction) async {
+    final m = _horizontalMetrics();
+    if (m == null) return;
+    final left = fraction.clamp(0.0, 1.0) * m.range;
+    await _pdf.goToPosition(documentOffset: Offset(left, m.top));
+  }
+
+  ({double top, double left, double range, double viewWidth})?
+  _horizontalMetrics() {
+    if (!isReady) return null;
+    try {
+      final view = _pdf.visibleRect;
+      final range = _pdf.documentSize.width - view.width;
+      // Yuvarlama payı: sığdırılmış belgede çubuk çıkmasın.
+      if (range <= 1) return null;
+      return (
+        top: view.top,
+        left: view.left,
+        range: range,
+        viewWidth: view.width,
+      );
+    } on Object {
+      return null;
+    }
   }
 
   ({double top, double left, double range, double viewHeight})?

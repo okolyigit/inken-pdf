@@ -58,10 +58,13 @@ class PrintRequest {
     this.collate = true,
     this.reverse = false,
     this.fit = true,
+    this.scale = 1,
     this.grayscale = false,
     this.duplex = PrintDuplex.off,
     this.paper = PaperSize.a4,
     this.orientation = PrintOrientation.auto,
+    this.manualDuplex = false,
+    this.reverseBacks = false,
   });
 
   /// Basılacak sayfalar, 0'dan, sırasıyla (kopya ve ters sıra hariç).
@@ -76,16 +79,53 @@ class PrintRequest {
   final bool collate;
   final bool reverse;
 
-  /// Kâğıda sığdır; değilse gerçek boyut.
+  /// Kâğıda sığdır; değilse gerçek boyutun [scale] katı.
   final bool fit;
+
+  /// Sığdırılmıyorsa gerçek boyutun katı (1: gerçek boyut, 0,8: %80).
+  final double scale;
+
+  /// Özel ölçek var mı (sığdırılmıyor ve gerçek boyut değil).
+  bool get scaled => !fit && scale != 1;
   final bool grayscale;
   final PrintDuplex duplex;
   final PaperSize paper;
   final PrintOrientation orientation;
 
+  /// Elle çift taraflı: önce ön yüzler, kâğıtlar çevrilince arka yüzler
+  /// ([manualPasses]); [duplex] ve [reverse] o zaman kullanılmaz.
+  final bool manualDuplex;
+
+  /// Elle çift taraflıda arka yüzler ters sırada.
+  final bool reverseBacks;
+
   /// Yazıcıya gidecek sayfa sırası (kopyalar ve ters sıra dahil).
   List<int> get sequence =>
       printSequence(pages, copies: copies, collate: collate, reverse: reverse);
+
+  /// Elle çift taraflının iki işi ([manualDuplexPasses]): sayfalar sırası,
+  /// kopyaları ve boş sayfası ([blankPage]) hazır, yazıcıya tek kopya. Elle
+  /// çift taraflı değilse ya da tek sayfa varsa `null` (tek iş).
+  ({PrintRequest fronts, PrintRequest backs})? get manualPasses {
+    if (!manualDuplex || pages.length < 2) return null;
+    final p = manualDuplexPasses(
+      pages,
+      copies: copies,
+      collate: collate,
+      reverseBacks: reverseBacks,
+    );
+    PrintRequest pass(List<int> sequence) => PrintRequest(
+      pages: sequence,
+      pageCount: pageCount,
+      printer: printer,
+      fit: fit,
+      scale: scale,
+      grayscale: grayscale,
+      paper: paper,
+      orientation: orientation,
+    );
+    return (fronts: pass(p.fronts), backs: pass(p.backs));
+  }
 }
 
 /// Sistemin yazdırma yolu. Windows ve Linux'ta yazıcı ve ayarlar Inken'in
@@ -178,8 +218,10 @@ class PlatformPrintService implements PrintService {
     if (_windows) return _printWindows(path, title, request);
     if (_android) return _printAndroid(path, title, request);
     // Linux: seçilen sayfalar (sırası ve ters sıra dahil) ayrı PDF'e alınır;
-    // kopya ve diğer ayarlar CUPS'a.
-    final file = await _selectedPages(path, request);
+    // kopya ve diğer ayarlar CUPS'a. Özel ölçekte sayfalar kâğıda Inken'de
+    // yerleştirilir (CUPS'un ölçeği yüzde değildir), CUPS ölçeklemez.
+    var file = await _selectedPages(path, request);
+    if (request.scaled) file = await _scaledPages(file, request);
     try {
       final r = await _channel.invokeMethod<String>('print', {
         'path': file,
@@ -220,8 +262,9 @@ class PlatformPrintService implements PrintService {
     return PrintOutcome.values.byName(r ?? 'cancelled');
   }
 
-  /// Seçilen sayfaları istenen sırayla (ters sıra dahil) içeren PDF'in
-  /// yolu; bütün sayfalar sırasıyla seçiliyse dosyanın kendisi.
+  /// Seçilen sayfaları istenen sırayla (ters sıra dahil; [blankPage] boş
+  /// sayfa) içeren PDF'in yolu; bütün sayfalar sırasıyla seçiliyse dosyanın
+  /// kendisi.
   static Future<String> _selectedPages(String path, PrintRequest r) async {
     final pages = r.reverse ? r.pages.reversed.toList() : r.pages;
     final source = File(path);
@@ -235,6 +278,24 @@ class PlatformPrintService implements PrintService {
       '${source.parent.path}/secilen-${source.uri.pathSegments.last}',
     );
     await out.writeAsBytes(await extractPages(bytes, pages));
+    return out.path;
+  }
+
+  /// [path]'teki sayfaları kâğıda [PrintRequest.scale] ile yerleştirilmiş
+  /// PDF'in yolu ([placePagesOnPaper]).
+  static Future<String> _scaledPages(String path, PrintRequest r) async {
+    final source = File(path);
+    final out = File(
+      '${source.parent.path}/olcekli-${source.uri.pathSegments.last}',
+    );
+    await out.writeAsBytes(
+      await placePagesOnPaper(
+        await source.readAsBytes(),
+        paper: orientedPaper(r.paper.widthPt, r.paper.heightPt, r.orientation),
+        scale: r.scale,
+        orientation: r.orientation,
+      ),
+    );
     return out.path;
   }
 
@@ -264,6 +325,20 @@ class PlatformPrintService implements PrintService {
       final down = math.min(1.0, maxWindowsDpi / dpi);
       try {
         for (final index in request.sequence) {
+          if (index == blankPage) {
+            // Boş kâğıt (elle çift taraflı): tek beyaz piksel, sayfa yine
+            // açılıp kapanır.
+            await _channel.invokeMethod<void>('page', {
+              'bgra': Uint8List.fromList(const [255, 255, 255, 255]),
+              'width': 1,
+              'height': 1,
+              'x': 0,
+              'y': 0,
+              'destWidth': 1,
+              'destHeight': 1,
+            });
+            continue;
+          }
           if (index < 0 || index >= pdf.pageCount) continue;
           final size = pdf.pageSize(index);
           final place = placeOnPaper(
@@ -273,6 +348,7 @@ class PlatformPrintService implements PrintService {
             paperHeight: paperH,
             unitsPerPt: dpi / 72,
             fit: request.fit,
+            scale: request.scale,
             orientation: request.orientation,
             area: area,
           );
