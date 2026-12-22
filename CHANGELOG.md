@@ -6,6 +6,16 @@ ve indirme dosyaları GitHub'daki sürüm sayfasındadır.
 Bu dosya `packaging/release-notes/` klasöründeki notlardan üretilir
 (`python3 packaging/changelog.py`); elle düzenlenmez.
 
+## 0.1.0-beta.13 · 22 Aralık 2026
+
+### Yenilikler
+
+- **Tek ya da çift sayfaları yazdır.** Yazdır penceresinde "Hangi sayfalar": Tümü, Tek ya da Çift.
+- **Kâğıdı çevirerek çift taraflı.** Çift taraflı basamayan yazıcıda Çift taraf → "Elle (kâğıdı çevirerek)": önce ön yüzler basılır, Inken kâğıtları nasıl yerleştireceğini söyler, sonra arka yüzler basılır. Sayfa sayısı tekse sona boş sayfa eklenir; gerekirse arka yüzler ters sırayla basılır.
+- **Yüzdeyle boyut.** Sayfaya sığdır ve Gerçek boyut'un yanında Özel: sayfayı %25 ile %400 arasında büyütüp küçült. Sayfa kâğıttan taşacaksa pencere uyarır.
+- **Daha okunur yazdırma penceresi.** Seçili seçenek mavi zeminli ve kalın, seçili olmayanlar soluk; koyu temada da hangisinin seçili olduğu bir bakışta görünür. Önizleme sağda ve biraz daha küçük, ayarlara daha çok yer kalıyor. Renk ve Yönlendirme seçeneklerinin ikonları var. Özette kaç kâğıt gideceği yazıyor.
+- **Yatay kaydırma çubuğu.** Sayfa ekrandan genişken altta yatay kaydırma çubuğu çıkar; sağa sola da sürükleyerek gezebilirsin.
+
 ## 0.1.0-beta.12 · 24 Kasım 2026
 
 ### Yenilikler
