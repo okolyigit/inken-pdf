@@ -27,7 +27,7 @@ const double templateRuleStep = 0.8 * templateCm;
 /// genişlikteki payı.
 const double questionBoxShare = 0.45;
 
-/// Çizginin görünüşü. Renk ve kalınlık kâğıt rengine göre `inken_pdf`'te.
+/// Çizginin görünüşü; renk ve kalınlık kâğıt rengine göre [templateInk].
 enum TemplateStroke {
   /// İnce çerçeve (soru kutusu, çözüm alanının dış hattı).
   frame,

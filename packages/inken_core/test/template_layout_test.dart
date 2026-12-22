@@ -400,4 +400,37 @@ void main() {
       expect(doc.pages.single.template, PageTemplate.grid);
     });
   });
+
+  group('templateInk', () {
+    int lum(int argb) => (argb >> 16 & 255) + (argb >> 8 & 255) + (argb & 255);
+
+    test('açık kâğıtta çerçeve > yazı satırı > kare çizgisi koyuluğu', () {
+      for (final paper in [PageColor.white, PageColor.straw]) {
+        final frame = lum(templateInk(TemplateStroke.frame, paper).argb);
+        final rule = lum(templateInk(TemplateStroke.rule, paper).argb);
+        final grid = lum(templateInk(TemplateStroke.grid, paper).argb);
+        expect(frame, lessThan(rule), reason: paper.name);
+        expect(rule, lessThan(grid), reason: paper.name);
+        expect(grid, lessThan(lum(pageColorArgb(paper))), reason: paper.name);
+      }
+    });
+
+    test('siyah kâğıtta çizgiler zeminden açık, çerçeve en açık', () {
+      const paper = PageColor.black;
+      final bg = lum(pageColorArgb(paper));
+      final frame = lum(templateInk(TemplateStroke.frame, paper).argb);
+      final rule = lum(templateInk(TemplateStroke.rule, paper).argb);
+      final grid = lum(templateInk(TemplateStroke.grid, paper).argb);
+      expect(grid, greaterThan(bg));
+      expect(rule, greaterThan(grid));
+      expect(frame, greaterThan(rule));
+    });
+
+    test('kare çizgisi temel kareliden açık ve ince', () {
+      final grid = templateInk(TemplateStroke.grid, PageColor.white);
+      final base = templateInk(TemplateStroke.base, PageColor.white);
+      expect(lum(grid.argb), greaterThan(lum(base.argb)));
+      expect(grid.width, lessThan(base.width));
+    });
+  });
 }
