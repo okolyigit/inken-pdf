@@ -6,6 +6,19 @@ ve indirme dosyaları GitHub'daki sürüm sayfasındadır.
 Bu dosya `packaging/release-notes/` klasöründeki notlardan üretilir
 (`python3 packaging/changelog.py`); elle düzenlenmez.
 
+## 0.1.0-beta.14 · 22 Aralık 2026
+
+### Yenilikler
+
+- **Soru çözümü sayfaları.** 1, 2, 3, 4 ya da 5 soruluk sayfa: solda soruyu koyacağın ince çerçeveli boş kutu, sağında çok hafif kareli çözüm alanı. Tek soruda kutu sayfanın yarısında biter, çözüm alanı sağı ve altı kaplar. Numara ya da yazı yok.
+- **Planlayıcılar.** Günlük (saat satırları, kutucuklu yapılacaklar, not), haftalık (ajanda gibi gün gün satırlar) ve aylık (7 × 6 gün). Tarihsiz ve yazısız: günü, ayı sen yazarsın.
+- **Sayfa ekle penceresi.** Hızlı erişimdeki Sayfa ekle düğmesi bütün sayfa türlerini küçük resimlerle gösterir: Temel · Planlayıcı · Soru çözümü. Yönü ve kâğıt rengini üstten seç, küçük resme dokununca sayfa eklenir. Sayfa menüsünde ve sayfa panelinde temel zeminler yine menüde; diğerleri "Diğer sayfalar…" ile.
+- Yeni sayfalar da beyaz, siyah ya da saman kâğıdına, dikey ya da yatay eklenebilir.
+
+### Düzeltmeler
+
+- Yazdır penceresinde kopya sayısı elle yazılamıyordu; artık − / + arasındaki kutuya yazılır (1–99).
+
 ## 0.1.0-beta.13 · 22 Aralık 2026
 
 ### Yenilikler

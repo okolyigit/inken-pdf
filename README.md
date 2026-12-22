@@ -40,7 +40,7 @@ Inken PDF her gün kullanacağın PDF okuyucu olarak tasarlandı. Hızlı açıl
 |  |  |
 |---|---|
 | <img src="docs/screenshots/olcme.png" alt="Koordinat düzleminde cetvelle ölçme"> | <img src="docs/screenshots/sayfalar.png" alt="Sayfa paneli"> |
-| **Ölçme araçları:** cetvel, gönye, iletki ve pergel gerçek boyutludur; kenar boyunca düz çizgi ve yay çizilir. | **Sayfa paneli:** küçük resimler; sayfa ekle (kareli, noktalı, çizgili, koordinat), döndür, sil. |
+| **Ölçme araçları:** cetvel, gönye, iletki ve pergel gerçek boyutludur; kenar boyunca düz çizgi ve yay çizilir. | **Sayfa paneli:** küçük resimler; sayfa ekle (kareli, noktalı, çizgili, koordinat, planlayıcı, soru çözümü), döndür, sil. |
 | <img src="docs/screenshots/spot.png" alt="Spot ışığı"> | <img src="docs/screenshots/gece.png" alt="Gece modu"> |
 | **Spot ışığı ve perde:** sayfanın bir yerini aydınlat ya da perdeyle adım adım aç. | **Gece modu:** koyu zemin, okunur çizimler; kaydedilen dosya değişmez. |
 
@@ -59,6 +59,12 @@ Inken PDF her gün kullanacağın PDF okuyucu olarak tasarlandı. Hızlı açıl
 - Metinde arama (Türkçe I / ı / İ / i ayrımı yapmadan), metin seçip kopyalama
 - İçindekiler, bağlantılar, sayfaya / genişliğe sığdırma
 - Parolalı PDF'ler
+
+### Sayfalar
+- Araya sayfa ekle: boş, kareli, noktalı, çizgili, koordinat düzlemi
+- **Planlayıcı:** günlük, haftalık, aylık (tarihsiz, yazısız)
+- **Soru çözümü:** 1–5 soruluk sayfa; solda soru kutusu, sağında hafif kareli çözüm alanı
+- Beyaz, siyah ya da saman kâğıdı; dikey ya da yatay; döndür, sil, taşı
 
 ### Dosya
 - Kayıt PDF'in içinde, **otomatik yedek**
@@ -140,7 +146,7 @@ Your annotations are saved **inside the PDF**, so they show up in any PDF reader
 - **Drawing:** pressure-sensitive pen, highlighter, a laser pen that fades on its own, eraser (whole stroke or partial), shapes (line, arrow, rectangle, ellipse, coordinate plane), text, pasting images
 - **Selection:** move, resize, recolor, copy / paste, move to another page
 - **In class:** ruler, set square, protractor and compass at real size; full screen, spotlight, curtain, night mode; a toolbox you can dock on any edge; larger UI and finger / pen separation for interactive whiteboards
-- **Pages:** thumbnail panel; insert blank, grid, dotted, lined or coordinate pages; rotate and delete
+- **Pages:** thumbnail panel; insert blank, grid, dotted, lined or coordinate pages, daily / weekly / monthly planners and problem-solving pages (1–5 questions, a box for each question with a lightly squared area beside it); white, black or manila paper; rotate and delete
 - **Reading:** text search, text selection and copy, outline, links, fit to page / width, password-protected PDFs
 - **Files:** saved inside the PDF, automatic backup, export with flattened annotations, print, share
 
