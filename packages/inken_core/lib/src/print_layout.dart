@@ -86,6 +86,34 @@ List<int> pickSides(List<int> pages, PrintSides sides) => switch (sides) {
   PrintSides.even => [for (var i = 1; i < pages.length; i += 2) pages[i]],
 };
 
+/// Yazıcının kendi çift taraflısında sayfa sırası. Kopyalar ve ters sıra
+/// sayfa sayfa değil kâğıt kâğıt uygulanır: harmanlanmayan kopyada
+/// (1 2) (1 2) (3 4) (3 4), aynı sayfa bir kâğıdın iki yüzüne düşmez.
+/// Sayfa sayısı tekse son kâğıdın arkası [blankPage]; sonraki kopya yeni
+/// kâğıttan başlar. Sıranın en sonundaki boş sayfa yazılmaz.
+List<int> duplexSequence(
+  List<int> pages, {
+  int copies = 1,
+  bool collate = true,
+  bool reverse = false,
+}) {
+  final sheets = [
+    for (var i = 0; i < pages.length; i += 2)
+      (front: pages[i], back: i + 1 < pages.length ? pages[i + 1] : blankPage),
+  ];
+  final order = printSequence(
+    [for (var i = 0; i < sheets.length; i++) i],
+    copies: copies,
+    collate: collate,
+    reverse: reverse,
+  );
+  final result = [
+    for (final s in order) ...[sheets[s].front, sheets[s].back],
+  ];
+  if (result.isNotEmpty && result.last == blankPage) result.removeLast();
+  return result;
+}
+
 /// Elle çift taraflı yazdırmanın iki geçişi: önce ön yüzler (seçimdeki 1.,
 /// 3., 5.… sayfa), kâğıtlar çevrilip yeniden takılınca arka yüzler (2., 4.…).
 /// Arka yüz listesi ön yüzlerle kâğıt kâğıt eşleşir; sayfa sayısı tekse son

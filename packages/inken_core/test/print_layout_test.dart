@@ -43,6 +43,34 @@ void main() {
     });
   });
 
+  group('çift taraflı sıra', () {
+    test('harmanlanmayan kopyalar kâğıt kâğıt: 6 sayfa, 4 kopya', () {
+      expect(duplexSequence([0, 1, 2, 3, 4, 5], copies: 4, collate: false), [
+        for (final front in [0, 2, 4])
+          for (var c = 0; c < 4; c++) ...[front, front + 1],
+      ]);
+    });
+
+    test('harmanlanan kopyalar takım takım', () {
+      expect(duplexSequence([0, 1, 2, 3], copies: 2), [
+        0, 1, 2, 3, 0, 1, 2, 3, //
+      ]);
+    });
+
+    test('tek sayıda sayfa: sonraki kopya yeni kâğıttan başlar', () {
+      expect(duplexSequence([0, 1, 2]), [0, 1, 2]);
+      expect(duplexSequence([0, 1, 2], copies: 2), [
+        0, 1, 2, blankPage, 0, 1, 2, //
+      ]);
+      expect(duplexSequence([4], copies: 3), [4, blankPage, 4, blankPage, 4]);
+    });
+
+    test('ters sıra kâğıtları çevirir, ön ve arka yüzü değil', () {
+      expect(duplexSequence([0, 1, 2], reverse: true), [2, blankPage, 0, 1]);
+      expect(duplexSequence(const []), isEmpty);
+    });
+  });
+
   group('elle çift taraflı', () {
     test('çift sayıda sayfa: ön ve arka yüzler eşleşir', () {
       final p = manualDuplexPasses([0, 1, 2, 3]);

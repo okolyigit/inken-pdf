@@ -99,9 +99,15 @@ class PrintRequest {
   /// Elle çift taraflıda arka yüzler ters sırada.
   final bool reverseBacks;
 
-  /// Yazıcıya gidecek sayfa sırası (kopyalar ve ters sıra dahil).
+  /// Yazıcıya gidecek sayfa sırası (kopyalar ve ters sıra dahil); çift
+  /// taraflıda kâğıt kâğıt ([duplexSequence]).
   List<int> get sequence =>
-      printSequence(pages, copies: copies, collate: collate, reverse: reverse);
+      (duplex == PrintDuplex.off ? printSequence : duplexSequence)(
+        pages,
+        copies: copies,
+        collate: collate,
+        reverse: reverse,
+      );
 
   /// Elle çift taraflının iki işi ([manualDuplexPasses]): sayfalar sırası,
   /// kopyaları ve boş sayfası ([blankPage]) hazır, yazıcıya tek kopya. Elle
@@ -218,16 +224,23 @@ class PlatformPrintService implements PrintService {
     if (_windows) return _printWindows(path, title, request);
     if (_android) return _printAndroid(path, title, request);
     // Linux: seçilen sayfalar (sırası ve ters sıra dahil) ayrı PDF'e alınır;
-    // kopya ve diğer ayarlar CUPS'a. Özel ölçekte sayfalar kâğıda Inken'de
-    // yerleştirilir (CUPS'un ölçeği yüzde değildir), CUPS ölçeklemez.
-    var file = await _selectedPages(path, request);
+    // kopya ve diğer ayarlar CUPS'a. Çift taraflıda kopyalar da dosyadadır:
+    // yazıcı aynı sayfayı kâğıdın iki yüzüne basmasın. Özel ölçekte sayfalar
+    // kâğıda Inken'de yerleştirilir (CUPS'un ölçeği yüzde değildir), CUPS
+    // ölçeklemez.
+    final duplex = request.duplex != PrintDuplex.off;
+    var file = await _selectedPages(
+      path,
+      request,
+      sequence: duplex ? request.sequence : null,
+    );
     if (request.scaled) file = await _scaledPages(file, request);
     try {
       final r = await _channel.invokeMethod<String>('print', {
         'path': file,
         'title': title,
         ..._settings(request),
-        'copies': request.copies,
+        'copies': duplex ? 1 : request.copies,
         'collate': request.collate,
         'fit': request.fit,
       });
@@ -264,9 +277,13 @@ class PlatformPrintService implements PrintService {
 
   /// Seçilen sayfaları istenen sırayla (ters sıra dahil; [blankPage] boş
   /// sayfa) içeren PDF'in yolu; bütün sayfalar sırasıyla seçiliyse dosyanın
-  /// kendisi.
-  static Future<String> _selectedPages(String path, PrintRequest r) async {
-    final pages = r.reverse ? r.pages.reversed.toList() : r.pages;
+  /// kendisi. [sequence] verilirse sayfalar odur (kopyalar dahil).
+  static Future<String> _selectedPages(
+    String path,
+    PrintRequest r, {
+    List<int>? sequence,
+  }) async {
+    final pages = sequence ?? (r.reverse ? r.pages.reversed.toList() : r.pages);
     final source = File(path);
     final bytes = await source.readAsBytes();
     var whole = true;
