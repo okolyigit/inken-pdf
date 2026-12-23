@@ -6,6 +6,14 @@ ve indirme dosyaları GitHub'daki sürüm sayfasındadır.
 Bu dosya `packaging/release-notes/` klasöründeki notlardan üretilir
 (`python3 packaging/changelog.py`); elle düzenlenmez.
 
+## 0.1.0-beta.15 · 24 Aralık 2026
+
+### Düzeltmeler
+
+- **Çift taraflı kopyalar.** "Kopyaları harmanla" kapalıyken birden çok kopya çift taraflı basılınca aynı sayfa kâğıdın iki yüzüne geliyordu. Artık her kâğıdın önünde ve arkasında doğru sayfalar var; kopyalar kâğıt kâğıt çoğalır.
+- Sayfa sayısı tekse çift taraflı baskıda ikinci kopya öncekinin son kâğıdının arkasından başlıyordu; artık yeni kâğıttan başlar.
+- Çift taraflı baskıda ters sıra, kâğıtların ön ve arka yüzünü değiştiriyordu; artık yalnızca kâğıtların sırası ters döner.
+
 ## 0.1.0-beta.14 · 22 Aralık 2026
 
 ### Yenilikler
